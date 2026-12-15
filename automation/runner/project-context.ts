@@ -245,7 +245,12 @@ export function updateProjectContext(
   }
 
   const current = getProjectContext(projectId);
-  const now = new Date().toISOString();
+  // M-45.6.1: updated_at monotonico (ms) — una actualizacion en el mismo
+  // milisegundo que la creacion no debe dejar updated_at == created_at.
+  const nowDate = new Date();
+  const previousMs = Math.max(Date.parse(current.updated_at ?? ''), Date.parse(current.created_at ?? ''), 0);
+  if (nowDate.getTime() <= previousMs) nowDate.setTime(previousMs + 1);
+  const now = nowDate.toISOString();
   const updated: ProjectContext = {
     ...current,
     ...updates,

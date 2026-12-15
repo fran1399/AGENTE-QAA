@@ -380,6 +380,12 @@ code, .path { font-family: var(--mono); font-size: .86em; overflow-wrap: anywher
 .check-row { display: flex; align-items: center; gap: .45rem; padding: .3rem .4rem; border: 1px solid var(--border); border-radius: 7px; background: #fbfcfe; }
 .check-row input { width: 1rem; height: 1rem; }
 .notice strong { font-weight: 800; }
+/* M-45.6.1: sin overflow horizontal en viewports estrechos (metricas de fuente Linux).
+   Los items de grid/flex no deben expandirse por su contenido minimo. */
+.view > *, .card, .split-grid > *, .stat-grid > *, .card-header > *, .topbar-actions > * { min-width: 0; }
+.table-wrap { max-width: 100%; }
+select.input, .input, .project-select { max-width: 100%; }
+
 /* M-40.5: cierre accesible del menu movil (el toggle queda bajo el sidebar) */
 .sidebar-close { display: none; }
 @media (max-width: 900px) {
