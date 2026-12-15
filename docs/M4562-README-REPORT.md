@@ -68,14 +68,16 @@ Además se corrigieron los conteos obsoletos de `CONTRIBUTING.md` (8→16 agente
 
 - Mensaje: `docs: actualizar README publico a QANTERA M-01..M-45.6.1`
 - Archivos: `README.md`, `CONTRIBUTING.md`, `docs/M4562-README-VALIDATION.md`, este informe.
-- Hash y URL: ver §10 (se completan tras el push).
+- Hash: `b48e544ff5891ac386496543d0c4a8d21e53892e` — https://github.com/fran1399/AGENTE-QAA/commit/b48e544ff5891ac386496543d0c4a8d21e53892e
 
 ## 10. Estado de publicación
 
-- Push normal a `origin/main` (sin force, sin tags/releases), verificado por `ls-remote`.
-- README remoto leído vía API (`gh api .../readme`): contiene el nuevo título/estructura.
-- CI disparado por el push de documentación: se registra su resultado en la actualización
-  de `ESTADO-REAL-PROYECTO.md`/`ROADMAP-MAESTRO.md` si difiere (esperado: verde, sin cambios funcionales).
+- Push normal a `origin/main` (sin force, sin tags/releases), verificado por `ls-remote`
+  (`e96e438..b48e544`, HEAD remoto = `b48e544`).
+- README remoto leído vía API (`gh api repos/fran1399/AGENTE-QAA/readme`): 27.974 caracteres
+  decodificados; primera línea visible `# QANTERA - AI Quality Engineering Platform` (nuevo contenido confirmado en GitHub).
+- CI del commit documental: run **49470957976 SUCCESS** (job `test` verde; `autonomous` omitido por diseño).
+  Este commit de cierre documental dispara una ultima corrida de verificacion identica en expectativa.
 
 ## 11. Pendientes
 

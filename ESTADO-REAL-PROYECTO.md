@@ -418,3 +418,4 @@ No se redujeron workers, no se desactivaron pruebas y cada corrida completa post
 - URL CI verde: https://github.com/fran1399/AGENTE-QAA/actions/runs/49468288889 (artefactos: playwright-report, m27-real-runner-artifacts)
 - Escaneo pre-publicacion: 0 secretos reales en 560 archivos candidatos. `_full_suite_serial.json` excluido via `.gitignore`.
 - Estado honesto: **READY REMOTE** (publicacion + CI obligatorio verdes); autonomo remoto y externos siguen sin verificar. Sin tags/releases. **M-46 no iniciado.** Informe: `docs/M4561-FINAL-REPORT.md`.
+- **M-45.6.2 (2026-12-15):** README publico redisenado y publicado (`b48e544`, CI run 49470957976 SUCCESS; README remoto verificado via API). Validacion: 32 enlaces relativos OK, 18 comandos reales, 16 agentes, 17 skills, 0 secretos. Informe: `docs/M4562-README-REPORT.md`.

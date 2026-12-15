@@ -494,6 +494,7 @@ flowchart LR
 1. **P0:** autorizar commits por hitos (M-04→M-45) y push para la primera corrida real de CI remoto con artefactos.
 2. **P1:** sandbox de runtime (Docker/VM) y externos minimos verificables (KMS, IdP real con login, 2-3 conectores, TLS de CA).
 3. Recien entonces reevaluar `READY FOR CANDIDATE`. M-46 solo con nueva autorizacion.
+> **M-45.6.2 (2026-12-15):** README publico actualizado a la QANTERA real M-01→M-45.6.1 y publicado (`b48e544`, CI run 49470957976 SUCCESS; contenido remoto verificado via API). Detalle: `docs/M4562-README-REPORT.md`.
 
 ---
 
