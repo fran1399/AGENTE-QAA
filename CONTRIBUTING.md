@@ -6,8 +6,8 @@ Gracias por tu interés en contribuir. Este documento explica cómo agregar agen
 
 ```
 .opencode/
-├── agents/          # 8 perfiles de agente (qa-lead primario + 7 subagentes)
-└── skills/          # 11 procedimientos reutilizables (SKILL.md)
+├── agents/          # 16 perfiles de agente (qa-lead primario + 15 subagentes)
+└── skills/          # 17 procedimientos reutilizables (SKILL.md)
 automation/
 ├── runner/          # Runner M-03 + reportes M-02 + auto-healing M-05 + SQLite M-06
 ├── manifests/       # Suites declarativas (demo Web/API)
