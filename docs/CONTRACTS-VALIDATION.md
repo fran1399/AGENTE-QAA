@@ -247,6 +247,26 @@ No existing artifact was modified; the schemas accept the current shapes.
    `evidence_writable` and `reviewer_available` to the `check` enum in a future
    revision.* See `docs/PRE-FLIGHT-CAPABILITIES.md`.
 
+9. **Suite manifests are definition artifacts (M-03/M-07).** `automation/manifests/*.json`
+   associate `test_case_id`s with Playwright specs and declare pre-flight
+   requirements; they are not Test Case result records. The registry now maps
+   them to `suite-manifest.schema.json` through `artifact_signatures`
+   (`suite_id` + `app` + `test_cases`, excluding `report_id`/`run_id`), checked
+   before the generic `test_cases` wrapper hint. The Test Case contract is
+   unchanged and still requires its result fields (`status`, `severity`,
+   `priority`, `confidence`, `confidence_rationale`) for actual Test Case
+   records. Validation does not invent those values for definition-only
+   manifests.
+10. **Discovery excludes generated/runtime directories.** `--bundle` skips
+    `.artifacts`, `.runs`, `.projects`, `.automation-intelligence`, `.baselines`,
+    `.dist` and `generated` because they hold runner outputs, local stores and
+    generated automations, not source-of-truth QA contracts. The exclusion is
+    limited to bundle discovery; any file can still be validated explicitly
+    with `--file`/`--contract`. Source manifests under `automation/manifests/`
+    and source artifacts under `qa/` remain discovered and validated. Tests in
+    `qa/tools/test_validate_contracts.py` assert this boundary and verify that
+    an invalid artifact is still rejected.
+
 ## Limitations
 
 - The JSON Schema engine is a focused subset, not a full Draft 2020-12

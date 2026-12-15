@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M28 Automation Artifact",
+  "description": "M-28 generated automation artifact record (summary contract). Canonical source: automation/automation/m28-contracts.ts.",
+  "type": "object",
+  "properties": {
+    "automation_id": { "type": "string", "minLength": 1 },
+    "project_id": { "type": "string", "minLength": 1 },
+    "version": { "type": "integer", "minimum": 1 },
+    "state": {
+      "enum": ["DRAFT", "GENERATED", "VALIDATING", "VALIDATED", "REJECTED", "READY", "DEPRECATED", "BLOCKED"]
+    },
+    "objective": { "type": "string", "minLength": 1 }
+  },
+  "required": ["automation_id", "project_id", "version", "state", "objective"],
+  "additionalProperties": true
+}

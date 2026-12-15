@@ -1,0 +1,8 @@
+{
+  "extends": "../runner/tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "outDir": "../.dist"
+  },
+  "include": ["index.ts", "cli.ts", "pipeline-contracts.ts", "pipeline-providers.ts", "pipeline-store.ts", "pipeline-artifacts.ts", "pipeline-service.ts"]
+}

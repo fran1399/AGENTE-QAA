@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Jira Integration",
+  "description": "Configuración de integración con Jira/Xray. Fase 1: solo consulta. Las operaciones de escritura requieren aprobación humana explícita. No se almacenan credenciales en este archivo.",
+  "type": "object",
+  "properties": {
+    "integration_id": {
+      "type": "string",
+      "pattern": "^JIRA-[A-Za-z0-9._-]+$",
+      "description": "Identificador único de la integración"
+    },
+    "project_id": { "type": "string", "pattern": "^PROJ-[A-Za-z0-9._-]+$", "description": "Proyecto de AGENTE-QAA al que pertenece esta integración" },
+    "server_url": { "type": "string", "description": "URL del servidor Jira (sin credenciales)" },
+    "mcp_server": { "type": "string", "description": "Nombre del servidor MCP configurado, si aplica" },
+    "read_only_mode": { "type": "boolean", "description": "Si true, solo se permiten operaciones de consulta" },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "jira_project_key": { "type": "string" },
+          "jira_project_name": { "type": "string" },
+          "xray_test_plan_key": { "type": "string" },
+          "enabled": { "type": "boolean" }
+        },
+        "required": ["jira_project_key", "jira_project_name"]
+      },
+      "description": "Proyectos Jira/Xray vinculados"
+    },
+    "test_case_mapping": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tc_id": { "type": "string", "pattern": "^TC-[A-Za-z0-9._-]+$" },
+          "jira_issue_key": { "type": "string" },
+          "xray_test_key": { "type": "string" },
+          "mapping_type": { "type": "string", "enum": ["links_to", "is_part_of", "covers"] }
+        },
+        "required": ["tc_id", "mapping_type"]
+      },
+      "description": "Mapeo de Test Cases de AGENTE-QAA a incidencias de Jira/Xray"
+    },
+    "allowed_operations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["read_projects", "read_issues", "read_statuses", "read_fields", "create_issue", "update_issue", "transition_issue", "add_comment", "add_attachment"]
+      },
+      "description": "Operaciones permitidas. Las operaciones de escritura requieren aprobación humana."
+    },
+    "human_approval_required_for": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Lista de operation_ids que requieren aprobación humana explícita"
+    },
+    "created_at": { "type": "string" },
+    "updated_at": { "type": "string" },
+    "active": { "type": "boolean" }
+  },
+  "required": ["integration_id", "project_id", "server_url", "read_only_mode", "projects"],
+  "additionalProperties": false
+}

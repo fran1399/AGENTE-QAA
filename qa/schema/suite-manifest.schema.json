@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Suite Manifest",
+  "description": "Definition-only suite manifest consumed by the runner (M-03/M-07). It associates Test Case identifiers with Playwright specs and declares the pre-flight requirements. It is NOT a Test Case result record: result fields (status/severity/priority/confidence) belong to Test Case artifacts and are not required here. Canonical source: docs/RUNNER-M03.md.",
+  "type": "object",
+  "properties": {
+    "suite_id": { "type": "string", "pattern": "^SUITE-[A-Za-z0-9._-]+$" },
+    "app": { "type": "string", "minLength": 1 },
+    "platform": { "type": "string", "minLength": 1 },
+    "adapter": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "web_server": {
+      "type": "object",
+      "properties": {
+        "command": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "minLength": 1 },
+        "timeout_ms": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["command", "url", "timeout_ms"],
+      "additionalProperties": true
+    },
+    "requirements": { "type": "object" },
+    "test_cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "test_case_id": { "type": "string", "pattern": "^TC-[A-Za-z0-9._-]+$" },
+          "title": { "type": "string", "minLength": 1 },
+          "spec": { "type": "string", "minLength": 1 },
+          "test_name": { "type": "string", "minLength": 1 },
+          "expected_result": { "type": "string", "minLength": 1 }
+        },
+        "required": ["test_case_id", "title", "spec", "test_name", "expected_result"],
+        "additionalProperties": true
+      }
+    }
+  },
+  "required": ["suite_id", "app", "platform", "adapter", "requirements", "test_cases"],
+  "additionalProperties": true
+}

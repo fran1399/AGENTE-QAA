@@ -1,0 +1,18 @@
+{
+  "extends": "../runner/tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "outDir": "../.dist"
+  },
+  "include": [
+    "index.ts",
+    "cli.ts",
+    "api-contracts.ts",
+    "api-auth.ts",
+    "api-audit.ts",
+    "api-errors.ts",
+    "api-services.ts",
+    "api-openapi.ts",
+    "api-server.ts"
+  ]
+}

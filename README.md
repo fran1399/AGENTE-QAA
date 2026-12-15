@@ -38,6 +38,9 @@ Resuelve un problema concreto: que *una herramienta termine sin error* no se con
 - **Reportes por corrida** (**M-02**): `report.json` + `report.html` derivado del JSON.
 - **Auto-healing con guardrails** (**M-05**): modos `OFF` / `OBSERVE` / `HIGH_CONFIDENCE`, sin ocultar defectos.
 - **Verificación de datos** (**M-06**): adapter de base de datos **solo lectura** (SQLite vía `node:sqlite`).
+- **Matriz multi-navegador** (**M-07**): misma suite Web en Chromium, Firefox y WebKit, con evidencia aislada y pestaña **Comparativa** en el reporte consolidado.
+- **Regresión visual automática** (**M-08**): comparación píxel a píxel contra baselines versionadas, generación de imágenes de diferencia, umbrales de tolerancia configurables. Sin auto-actualización de referencias.
+- **Evaluación de accesibilidad** (**M-09**): escaneo WCAG heurístico (imágenes sin alt, botones sin nombre, campos sin etiqueta, orden de encabezados, título de página, punto de referencia principal). Los hallazgos no confirman defectos por sí solos.
 - **Revisión independiente**: `qa-reviewer` audita y desafía las conclusiones críticas.
 - **Modos de reporte** `FAST` (por defecto) y `DETAIL`.
 - **Health check**: script que verifica agentes, skills, herramientas y configuración.
@@ -82,7 +85,7 @@ Los perfiles reales (modelo y permisos por agente) viven en `.opencode/agents/*.
 ---
 
 <a name="modulos"></a>
-## Módulos M-01 … M-06
+## Módulos M-01 … M-07
 
 | Módulo | Qué aporta | Estado | Artefacto principal |
 | --- | --- | --- | --- |
@@ -92,6 +95,9 @@ Los perfiles reales (modelo y permisos por agente) viven en `.opencode/agents/*.
 | **M-04** | Pre-flight ejecutable: `READY` / `BLOCKED` según capacidades requeridas. | Implementado | `qa/tools/preflight.py` |
 | **M-05** | Auto-healing con guardrails (`OFF` / `OBSERVE` / `HIGH_CONFIDENCE`). | Implementado | `automation/runner/healed.ts` |
 | **M-06** | Verificación de datos SQLite de **solo lectura**, declarada por la suite. | Implementado | `automation/runner/sqlite-adapter.ts` |
+| **M-07** | Matriz multi-navegador (Chromium/Firefox/WebKit) con evidencia aislada y comparación funcional. | Implementado | `automation/runner/browsers.ts`, `report.html` (Comparativa) |
+| **M-08** | Regresión visual automática con baselines, comparación píxel a píxel y umbrales. | Implementado | `automation/runner/image-comparison.ts`, `docs/VISUAL-REGRESSION-M08.md` |
+| **M-09** | Evaluación de accesibilidad WCAG heurística. Los hallazgos no confirman defectos. | Implementado | `automation/runner/accessibility.ts`, `docs/ACCESSIBILITY-M09.md` |
 
 Detalle técnico de cada módulo: `docs/AUTOMATION-ARCHITECTURE.md` y los documentos enlazados más abajo.
 
@@ -105,7 +111,7 @@ Detalle técnico de cada módulo: `docs/AUTOMATION-ARCHITECTURE.md` y los docume
 | Node.js | **24.x** (`engines`: `>=24.0.0 <25.0.0`; `.nvmrc`: `24.21.0`) |
 | npm | `>=11` (verificado con 11.19.0) |
 | Python | 3.x — **solo stdlib** para las herramientas del QA Core (`qa/tools/`) |
-| Playwright | `@playwright/test` **1.64.0** + Chromium |
+| Playwright | `@playwright/test` **1.64.0** + Chromium (Firefox/WebKit para M-07 y M-08) |
 | TypeScript | 5.9.3 (runner M-03) |
 | OpenCode | para ejecutar los agentes y skills |
 
@@ -139,6 +145,7 @@ npm ci                     # instalación reproducible desde package-lock.json
 npm run verify:env         # 5 checks: Node, npm, @playwright/test, Chromium y lockfile
 npm run health:check       # health check del sistema (agentes, skills, tools)
 npm run browsers:install   # instala Chromium (si hace falta)
+npm run browsers:install:all  # Chromium + Firefox + WebKit (matriz M-07)
 ```
 
 **Calidad y build**
@@ -153,13 +160,15 @@ npm run build:runner       # compila el runner M-03 -> automation/.dist
 ```bash
 npm run suite -- --suite <suite_id>                 # report.json + report.html en <out>
 npm run suite -- --suite <suite_id> --junit [path]  # además JUnit XML (default <out>/junit.xml)
+npm run suite -- --suite <suite_id> --browsers chromium,firefox[,webkit]  # matriz M-07
 ```
 
 **Tests del runner (Playwright)**
 
 ```bash
-npm test                   # 68 tests: infra.smoke (2) + runner.infra (33) + junit (8) + sqlite-adapter (25)
+npm test                   # 88 tests: infra.smoke (2) + runner.infra (33) + junit (8) + sqlite-adapter (25) + browsers (20)
 npm run test:smoke         # solo el smoke de infraestructura
+npm run test:browsers      # solo la matriz M-07 (comparativa, aislamiento, JUnit)
 ```
 
 **Tests de integración (Python)**
@@ -175,6 +184,7 @@ npm run test:integration    # 10 tests de integración multiagente
 ```bash
 npm run suite:demo-web     # 2 TC -> automation/.runs/suite-demo-web/report.{json,html}
 npm run suite:demo-api     # 2 TC -> automation/.runs/suite-demo-api/report.{json,html}
+npm run demo:matrix        # 2 TC x 3 navegadores -> automation/.runs/suite-demo-web-matrix
 ```
 
 **QA Core en Python (stdlib)**
@@ -209,7 +219,7 @@ python qa/tools/preflight.py --requirements qa/tools/fixtures/preflight/requirem
 ├─ automation/           # Base de automatización (Node + Playwright), desacoplada del QA Core
 │  ├─ fixtures/          # App demo aislada (sin red externa ni credenciales)
 │  ├─ manifests/         # Suites declarativas (demo Web/API, auto-healing)
-│  ├─ runner/            # Runner M-03 + reportes M-02 + auto-healing M-05 + SQLite M-06
+│  ├─ runner/            # Runner M-03 + reportes M-02 + auto-healing M-05 + SQLite M-06 + matriz M-07
 │  ├─ scripts/           # verify-env, health-check, servidores demo, base SQLite demo (M-06)
 │  ├─ specs/             # Especificaciones Playwright
 │  └─ tests/             # Tests de infraestructura del runner
@@ -257,6 +267,7 @@ El **reporte HTML** comparte la jerarquía canónica única definida en `docs/RE
 | [`docs/PRE-FLIGHT-CAPABILITIES.md`](docs/PRE-FLIGHT-CAPABILITIES.md) | Pre-flight (**M-04**). |
 | [`docs/AUTO-HEALING.md`](docs/AUTO-HEALING.md) | Auto-healing con guardrails (**M-05**). |
 | [`docs/DATA-VERIFICATION.md`](docs/DATA-VERIFICATION.md) | Verificación de datos SQLite (**M-06**). |
+| [`docs/BROWSER-MATRIX-M07.md`](docs/BROWSER-MATRIX-M07.md) | Matriz multi-navegador, comparativa y aislamiento (**M-07**). |
 | [`docs/REPORT-MODES.md`](docs/REPORT-MODES.md) | Modos `FAST` / `DETAIL`. |
 | [`docs/VALIDATION-POLICY.md`](docs/VALIDATION-POLICY.md) | Evidencia, confianza y matriz de riesgo. |
 | [`docs/PLATFORM-ADAPTERS.md`](docs/PLATFORM-ADAPTERS.md) | Adapters por plataforma (Web, PWA, API, Hybrid). |
@@ -273,8 +284,9 @@ El **reporte HTML** comparte la jerarquía canónica única definida en `docs/RE
 
 - **Plataformas MVP:** **Web** y **PWA**; **API/HTTP** con el adaptador `api-testing`. **Hybrid** y **Native** están planificados, no implementados.
 - **Es infraestructura**: no incluye una aplicación de producto publicada ni generación de código. La app demo es un *fixture* local aislado para las suites demo.
-- **CI (GitHub Actions)**: `.github/workflows/ci.yml` corre en `push` a `main` y en pull requests e incluye `npm ci`, Chromium de Playwright, `npm run typecheck`, `npm test` (59), las pruebas Python (127), `npm run test:integration` (10) y `npm run demo` (suites Web y API). Los comandos se validaron localmente; el resultado de la corrida en GitHub se confirma al publicar.
+- **CI (GitHub Actions)**: `.github/workflows/ci.yml` corre en `push` a `main` y en pull requests e incluye `npm ci`, instalación de Chromium + Firefox + WebKit, `npm run typecheck`, `npm test` (88), las pruebas Python (127), `npm run test:integration` (10), `npm run demo` (suites Web y API) y `npm run demo:matrix` (matriz de 3 navegadores). Los comandos se validaron localmente; el resultado de la corrida en GitHub se confirma al publicar.
 - **MCP deshabilitado** por defecto; el sistema no depende de MCP.
+- **M-07** compara resultados funcionales y capturas lado a lado; **no** hace pixel diff, imágenes diff, detección de regiones ni baselines visuales (M-08). Una discrepancia entre navegadores no se reporta como Bug confirmado: requiere Failure Classification y revisión de QA.
 - El runner **no decide**: no clasifica FAIL ni confirma Bugs (eso es de `bug-analyst` y `qa-reviewer`).
 - La calidad de los modelos LLM no está validada (ver `docs/QA-SYSTEM-AUDIT.md`); las capacidades se contrastan con código y corridas no destructivas.
 - La captura del reporte proviene de la suite demo Web local, sin red externa.

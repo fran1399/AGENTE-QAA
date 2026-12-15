@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project Registry",
+  "description": "Registro de proyectos activos y su contexto asociado. Permite listar, crear, obtener, actualizar y eliminar proyectos de forma aislada.",
+  "type": "object",
+  "properties": {
+    "registry_id": {
+      "type": "string",
+      "pattern": "^REG-[A-Za-z0-9._-]+$",
+      "description": "Identificador del registro"
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "project_id": { "type": "string", "pattern": "^PROJ-[A-Za-z0-9._-]+$" },
+          "name": { "type": "string" },
+          "context_path": { "type": "string", "description": "Ruta al archivo de contexto del proyecto" },
+          "status": { "type": "string", "enum": ["active", "archived", "suspended"] },
+          "last_accessed": { "type": "string" },
+          "context_version": { "type": "string", "description": "Versión del esquema de contexto utilizado" }
+        },
+        "required": ["project_id", "name", "context_path", "status"]
+      },
+      "description": "Lista de proyectos registrados"
+    },
+    "active_project_id": {
+      "type": "string",
+      "pattern": "^PROJ-[A-Za-z0-9._-]+$",
+      "description": "ID del proyecto actualmente seleccionado para operaciones"
+    },
+    "created_at": { "type": "string" },
+    "updated_at": { "type": "string" }
+  },
+  "required": ["projects", "created_at"],
+  "additionalProperties": true
+}

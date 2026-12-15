@@ -1,0 +1,132 @@
+{
+  "mission_id": "MIS-20261203-abc123",
+  "project_id": "demo-qaa-web",
+  "objective": "Smoke E2E de la web demo con evidencia verificable",
+  "status": "COMPLETED",
+  "priority": "HIGH",
+  "budget": {
+    "max_tasks": 12,
+    "max_agents": 8,
+    "max_retries_per_task": 1,
+    "max_delegation_depth": 2,
+    "max_duration_ms": 120000,
+    "max_resource_units": 200
+  },
+  "plan": {
+    "tasks": [
+      {
+        "task_id": "t-1",
+        "mission_id": "MIS-20261203-abc123",
+        "objective": "Analizar objetivo y restricciones",
+        "work_type": "COORDINATION",
+        "status": "COMPLETED",
+        "depends_on": [],
+        "resource_locks": [],
+        "attempts": 1,
+        "max_attempts": 2,
+        "delegation_depth": 0,
+        "assigned_agent": {
+          "agent_id": "qa-lead",
+          "work_type": "COORDINATION",
+          "reason": "Coordinación del ciclo de misión",
+          "delegated_by": null,
+          "delegation_depth": 0,
+          "capability_verified": true
+        }
+      },
+      {
+        "task_id": "t-2",
+        "mission_id": "MIS-20261203-abc123",
+        "objective": "Ejecutar smoke con evidencia",
+        "work_type": "EXECUTION",
+        "status": "COMPLETED",
+        "depends_on": ["t-1"],
+        "resource_locks": ["runner"],
+        "attempts": 1,
+        "max_attempts": 2,
+        "delegation_depth": 1,
+        "assigned_agent": {
+          "agent_id": "test-executor",
+          "work_type": "EXECUTION",
+          "reason": "Capacidad y permisos de ejecución verificados",
+          "delegated_by": "qa-lead",
+          "delegation_depth": 1,
+          "capability_verified": true
+        }
+      }
+    ],
+    "dependencies": [
+      {
+        "from_task_id": "t-1",
+        "to_task_id": "t-2",
+        "kind": "BLOCKS",
+        "reason": "t-2 requiere el análisis inicial de t-1"
+      }
+    ],
+    "created_at": "2026-12-03T10:00:00.000Z"
+  },
+  "assigned_agents": [
+    { "agent_id": "qa-lead", "capability_verified": true },
+    { "agent_id": "test-executor", "capability_verified": true }
+  ],
+  "skills": [
+    { "skill_id": "playwright-qa", "reason": "Ejecución Web/PWA", "source": "OPENCODE" }
+  ],
+  "decisions": [
+    {
+      "decision_id": "DEC-MIS-20261203-abc123-1",
+      "kind": "PLAN",
+      "reason": "Plan generado con 2 tareas",
+      "decided_by": "qa-lead"
+    }
+  ],
+  "approvals": [],
+  "evidence": [
+    {
+      "evidence_id": "M26-EV-MIS-20261203-abc123-t-2-0",
+      "type": "REPORT",
+      "path_or_reference": "qa/evidence/missions/MIS-20261203-abc123/report.html",
+      "confirmed": true
+    }
+  ],
+  "state_history": [
+    {
+      "from": "PENDING",
+      "to": "PLANNING",
+      "reason": "Validando plan y presupuesto",
+      "at": "2026-12-03T10:00:00.000Z",
+      "actor": "qa-lead"
+    },
+    {
+      "from": "PLANNING",
+      "to": "READY",
+      "reason": "Plan válido",
+      "at": "2026-12-03T10:00:01.000Z",
+      "actor": "qa-lead"
+    },
+    {
+      "from": "READY",
+      "to": "RUNNING",
+      "reason": "Inicio de ejecución supervisada",
+      "at": "2026-12-03T10:00:02.000Z",
+      "actor": "qa-lead"
+    },
+    {
+      "from": "RUNNING",
+      "to": "REVIEWING",
+      "reason": "Supervisión y revisión final",
+      "at": "2026-12-03T10:00:30.000Z",
+      "actor": "qa-lead"
+    },
+    {
+      "from": "REVIEWING",
+      "to": "COMPLETED",
+      "reason": "Misión consolidada con evidencia verificable",
+      "at": "2026-12-03T10:00:31.000Z",
+      "actor": "qa-lead"
+    }
+  ],
+  "resource_units_used": 4,
+  "created_at": "2026-12-03T10:00:00.000Z",
+  "updated_at": "2026-12-03T10:00:31.000Z"
+}

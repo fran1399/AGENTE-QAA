@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M30 Pipeline Execution History",
+  "description": "Historial de ejecuciones por proyecto para trazabilidad, reintentos y recuperacion.",
+  "type": "object",
+  "properties": {
+    "history_id": { "type": "string", "minLength": 1 },
+    "project_id": { "type": "string", "minLength": 1 },
+    "generated_at": { "type": "string", "minLength": 1 },
+    "total": { "type": "integer", "minimum": 0 },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "execution_id": { "type": "string", "minLength": 1 },
+          "event_id": { "type": "string", "minLength": 1 },
+          "project_id": { "type": "string", "minLength": 1 },
+          "policy_id": { "type": "string", "minLength": 1 },
+          "attempt": { "type": "integer", "minimum": 1 },
+          "status": { "enum": ["VALIDATING", "PLANNING", "RUNNING", "EVALUATING", "COMPLETED", "FAILED", "BLOCKED", "ERROR", "CANCELLED", "INTERRUPTED", "REQUIRES_APPROVAL"] },
+          "result_status": { "enum": ["PASS", "FAIL", "BLOCKED", "ERROR", "INCONCLUSIVE", "REQUIRES_APPROVAL", "CANCELLED"] },
+          "exit_code": { "type": "integer", "minimum": 0, "maximum": 130 },
+          "started_at": { "type": "string", "minLength": 1 },
+          "ended_at": { "type": "string" },
+          "mission_id": { "type": "string" },
+          "retry_of": { "type": "string" },
+          "duplicate_of": { "type": "string" },
+          "summary": { "type": ["object", "null"] }
+        },
+        "required": ["execution_id", "event_id", "project_id", "policy_id", "attempt", "status", "started_at"],
+        "additionalProperties": true
+      }
+    }
+  },
+  "required": ["history_id", "project_id", "generated_at", "total", "entries"],
+  "additionalProperties": true
+}

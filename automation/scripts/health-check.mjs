@@ -20,7 +20,7 @@ function err(msg) { console.error(`  ✗ ${msg}`); errors++; }
 // 1. Agentes
 console.log('\n[1/7] Agentes');
 const agentsDir = join(ROOT, '.opencode', 'agents');
-const expectedAgents = ['qa-lead', 'test-designer', 'risk-analyst', 'exploratory-qa', 'test-data', 'test-executor', 'bug-analyst', 'qa-reviewer'];
+const expectedAgents = ['qa-lead', 'test-designer', 'risk-analyst', 'exploratory-qa', 'test-data', 'test-executor', 'bug-analyst', 'qa-reviewer', 'requirements-analyst', 'test-strategist', 'api-test-designer', 'root-cause-analyst', 'security-analyst', 'accessibility-specialist', 'performance-analyst', 'evidence-auditor'];
 for (const agent of expectedAgents) {
   const path = join(agentsDir, `${agent}.md`);
   if (existsSync(path)) ok(`${agent}`);
@@ -30,7 +30,7 @@ for (const agent of expectedAgents) {
 // 2. Skills
 console.log('\n[2/7] Skills');
 const skillsDir = join(ROOT, '.opencode', 'skills');
-const expectedSkills = ['playwright-qa', 'api-testing', 'contract-validation', 'pre-flight', 'bug-analysis', 'test-data', 'test-design', 'exploratory-testing', 'regression', 'retest', 'error-handling'];
+const expectedSkills = ['playwright-qa', 'api-testing', 'contract-validation', 'pre-flight', 'bug-analysis', 'test-data', 'test-design', 'exploratory-testing', 'regression', 'retest', 'error-handling', 'requirements-analysis', 'test-strategy', 'security-testing', 'accessibility-testing', 'performance-testing', 'root-cause-analysis'];
 for (const skill of expectedSkills) {
   const path = join(skillsDir, skill, 'SKILL.md');
   if (existsSync(path)) ok(`${skill}`);
@@ -56,7 +56,7 @@ else err('No se encontraron schemas en qa/schema/');
 // 5. Runner M-03
 console.log('\n[5/7] Runner M-03');
 const runnerDir = join(ROOT, 'automation', 'runner');
-const runnerFiles = ['runner.ts', 'report.ts', 'healed.ts', 'sqlite-adapter.ts', 'config.ts', 'support.ts'];
+const runnerFiles = ['runner.ts', 'report.ts', 'browsers.ts', 'healed.ts', 'sqlite-adapter.ts', 'config.ts', 'support.ts'];
 for (const file of runnerFiles) {
   const path = join(runnerDir, file);
   if (existsSync(path)) ok(`${file}`);

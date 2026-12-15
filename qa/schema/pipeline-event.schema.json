@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M30 Pipeline Event",
+  "description": "Evento normalizado recibido desde un proveedor CI/CD. El payload crudo no se persiste.",
+  "type": "object",
+  "properties": {
+    "event_id": { "type": "string", "minLength": 1 },
+    "project_id": { "type": "string", "minLength": 1 },
+    "provider": { "enum": ["github", "gitlab", "local"] },
+    "event_type": { "enum": ["PUSH", "PULL_REQUEST", "BRANCH_UPDATE", "FILES_CHANGED", "PIPELINE_STARTED", "PIPELINE_COMPLETED", "REGRESSION_REQUEST", "SMOKE_REQUEST", "SCHEDULE"] },
+    "repository": { "type": "string", "minLength": 1 },
+    "ref": { "type": ["string", "null"] },
+    "base_ref": { "type": ["string", "null"] },
+    "head_sha": { "type": ["string", "null"] },
+    "actor": { "type": "string", "minLength": 1 },
+    "delivery_id": { "type": "string", "minLength": 1 },
+    "origin_verified": { "type": "boolean" },
+    "origin_verification": { "type": "object" },
+    "changed_files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "change_type": { "enum": ["added", "modified", "deleted", "renamed"] }
+        },
+        "required": ["path", "change_type"],
+        "additionalProperties": true
+      }
+    },
+    "requested_actions": { "type": "array", "items": { "type": "string" } },
+    "pull_request": { "type": ["object", "null"] },
+    "metadata": { "type": "object" },
+    "correlation_id": { "type": "string" },
+    "dedup_key": { "type": "string", "minLength": 1 },
+    "payload_hash": { "type": "string", "minLength": 1 },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "received_at": { "type": "string", "minLength": 1 },
+    "execution_id": { "type": "string" },
+    "rejected_reason": { "type": "string" }
+  },
+  "required": ["event_id", "project_id", "provider", "event_type", "repository", "actor", "delivery_id", "origin_verified", "dedup_key", "received_at"],
+  "additionalProperties": true
+}

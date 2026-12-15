@@ -5,6 +5,7 @@
 // hardcode a target or print credential values.
 
 import type { TestInfo } from '@playwright/test';
+import { scanAccessibility, type A11yScanResult } from './accessibility.js';
 
 /** Base URL of the target application under test (set by the M-03 runner). */
 export function targetUrl(): string {
@@ -32,5 +33,27 @@ export async function attachAssertions(testInfo: TestInfo, assertions: Assertion
   await testInfo.attach('assertions.json', {
     contentType: 'application/json',
     body: JSON.stringify(assertions, null, 2),
+  });
+}
+
+/** Attaches an accessibility scan of the current page as evidence.
+ *
+ * The spec calls this at the end of a test (or when it reaches a stable
+ * DOM state) to record accessibility findings. The runner later reads the
+ * attached JSON and includes it in the execution report.
+ *
+ * The attachment file name is `a11y-<test_case_id>.json` so the runner can
+ * map it back to the Test Case.
+ */
+export async function attachAccessibility(
+  testInfo: TestInfo,
+  page: import('@playwright/test').Page,
+  test_case_id: string,
+  browser: string,
+): Promise<void> {
+  const result = await scanAccessibility(page, test_case_id, browser);
+  await testInfo.attach(`a11y-${test_case_id}.json`, {
+    contentType: 'application/json',
+    body: JSON.stringify(result, null, 2),
   });
 }

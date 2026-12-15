@@ -14,5 +14,5 @@
     "sourceMap": false,
     "declaration": false
   },
-  "include": ["runner.ts", "support.ts", "config.ts", "healed.ts", "report.ts", "sqlite-adapter.ts"]
+  "include": ["runner.ts", "support.ts", "config.ts", "healed.ts", "report.ts", "sqlite-adapter.ts", "browsers.ts", "global-context.ts", "image-comparison.ts", "junit.ts", "mcp-base.ts", "project-context.ts", "project-registry.ts", "project-types.ts", "skill-base.ts", "accessibility.ts", "adapters/jira-xray.ts", "adapters/figma.ts", "adapters/database.ts", "adapters/cloudwatch.ts", "adapters/gitlab.ts", "skills/jira-xray.ts"]
 }

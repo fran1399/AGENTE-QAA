@@ -8,6 +8,7 @@ QA reasoning must not depend directly on any specific automation framework. Exec
 
 - Initial adapter: Playwright
 - Capture evidence: screenshots, traces, videos, console, network when relevant
+- Browser matrix (M-07): the same Web suite can run on Chromium, Firefox and WebKit with isolated evidence and a functional comparison report; run-level results never imply pixel equivalence (visual diff/baselines are M-08)
 
 ## PWA (MVP)
 

@@ -1,0 +1,15 @@
+{
+  "project_id": "PROJ-DEMO-QAA",
+  "event_type": "SMOKE_REQUEST",
+  "repository": "local/demo-qaa",
+  "delivery_id": "local-smoke-web-001",
+  "actor": "ci-bot",
+  "ref": "refs/heads/main",
+  "head_sha": "local",
+  "requested_actions": ["RUN_SMOKE"],
+  "changed_files": [],
+  "metadata": {
+    "requested_policy": "POLICY-SMOKE-WEB",
+    "source": "local-event"
+  }
+}

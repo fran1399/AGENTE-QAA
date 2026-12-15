@@ -2,13 +2,14 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | **IMPLEMENTADO (2026-10-09)** |
+| Estado | **IMPLEMENTADO (2026-10-22)**; M-07 matriz multi-navegador |
 | Motor | **Playwright Test** (Web + API), sin Axios/Newman en esta etapa |
 | Base | Node.js 24.x + TypeScript (`automation/`) |
-| Evidencia | Corridas reales (abajo) + `automation/tests/runner.infra.spec.ts` (33 tests: M-03, M-05, M-02 —incl. JUnit— y M-06) + `automation/tests/junit.spec.ts` (8 tests del exportador) + `automation/tests/sqlite-adapter.spec.ts` (25 tests M-06) |
+| Evidencia | Corridas reales (abajo) + `automation/tests/runner.infra.spec.ts` (33 tests: M-03, M-05, M-02 —incl. JUnit— y M-06) + `automation/tests/junit.spec.ts` (8 tests del exportador) + `automation/tests/sqlite-adapter.spec.ts` (25 tests M-06) + `automation/tests/browsers.spec.ts` (20 tests M-07) + `automation/tests/visual-comparison.spec.ts` (8 tests M-08) + `automation/tests/baseline-manager.spec.ts` (9 tests M-08) + `automation/tests/accessibility.spec.ts` (5 tests M-09) + `automation/tests/accessibility.integration.spec.ts` (7 tests M-09) |
 | Validación | M-01 (`qa/tools/validate_contracts.py`) y M-04 (`qa/tools/preflight.py`) intactos y usados |
-| Reportes | **M-02**: `report.json` + `report.html` por corrida (contrato `execution-report`) + JUnit XML opcional (`--junit`, §5.1) |
+| Reportes | **M-02**: `report.json` + `report.html` por corrida (contrato `execution-report`) + JUnit XML opcional (`--junit`, §5.1) + consolidado M-07 con pestaña Comparativa (§5.2) |
 | Datos | **M-06**: verificaciones SQLite de solo lectura (`data_verification.json`, contrato `data-verification`) |
+| Navegadores | **M-07**: Chromium, Firefox y WebKit con evidencia aislada y comparación funcional |
 
 ## 1. Propósito
 
@@ -68,6 +69,13 @@ El runner spawns:
   specs seleccionados; cwd = raíz del repo; `QAA_TARGET_URL` se inyecta en el
   entorno de los specs — nunca se hardcodea el target).
 
+**M-07 (matriz)**: el runner repite el proceso Playwright **una vez por navegador**
+(`QAA_BROWSER`, `QAA_SCREENSHOT=on`, `QAA_WORKERS=1`) dentro de
+`<out>/browsers/<browser>/`, y luego escribe un consolidado con `browser_runs[]`.
+El pre-flight recibe la lista completa de navegadores; si falta uno, la matriz
+completa queda `BLOCKED` (exit 3) sin ejecución parcial. Detalle:
+`docs/BROWSER-MATRIX-M07.md`.
+
 ## 3. Manifiesto de suite
 
 `automation/manifests/<suite_id>.json` (la asociación `test_case_id` ↔ archivo
@@ -92,7 +100,7 @@ automatizado vive aquí):
       "runtime": { "python": true, "node": true, "npm": true },
       "node_packages": ["@playwright/test"],
       "adapters": ["playwright"],
-      "browsers": ["chromium"],      // [] para suites API-only
+      "browsers": ["chromium", "firefox", "webkit"], // [] para suites API-only; M-07 exige declarar los solicitados
       "tools": ["node", "npm"],
       "target": { "url": "http://127.0.0.1:4173/", "method": "GET", "ok_status_max": 499, "timeout_ms": 5000 },
       "requires_evidence": true,
@@ -118,7 +126,10 @@ Reglas:
 - El runner sobrescribe `evidence_dir` y `requires_evidence` en el `need`
   (apunta al directorio de evidencia de la corrida).
 - Los manifiestos demo e infra-temp se validan estructuralmente por el runner
-  (TS); **no** se agregan esquemas al registro M-01 (`qa/schema/index.json`).
+  (TS). Los manifests fuente bajo `automation/manifests/` también se validan en
+  M-01 contra `suite-manifest.schema.json` (contrato de definición: no exige
+  `status`/`severity`/`priority`/`confidence`, que pertenecen a los Test Case
+  records, no al manifiesto).
 - Suite/target/credenciales por entorno: `QAA_TARGET_URL` lo setea el runner;
   credenciales solo desde variables del proceso (nunca en el manifest).
 
@@ -126,7 +137,7 @@ Reglas:
 
 ```bash
 npm run build:runner                 # tsc -p automation/runner/tsconfig.json → automation/.dist
-npm test                             # pretest build + 68 tests (2 smoke + 33 runner.infra + 8 junit + 25 sqlite-adapter)
+npm test                             # pretest build + 88 tests (2 smoke + 33 runner.infra + 8 junit + 25 sqlite-adapter + 20 browsers)
 npm run suite -- --suite SUITE-demo-qaa-web            # out por defecto: automation/.runs/<suite>/<run>
 npm run suite -- --suite SUITE-demo-qaa-api
 npm run suite -- --suite SUITE-demo-qaa-web --tc TC-DEMO-WEB-1   # selección
@@ -134,6 +145,9 @@ npm run suite -- --manifest <path> --suite <id>       # manifiesto explícito (t
 npm run suite:demo-web              # con out fijo: automation/.runs/suite-demo-web
 npm run suite:demo-api
 npm run suite -- --suite SUITE-demo-qaa-web --junit   # + <out>/junit.xml (opt-in)
+npm run suite -- --suite SUITE-demo-qaa-web --browsers chromium,firefox,webkit   # matriz M-07
+npm run demo:matrix                 # matriz demo con out fijo: automation/.runs/suite-demo-web-matrix
+npm run browsers:install:all        # instala Chromium + Firefox + WebKit
 ```
 
 CLI del runner (`node automation/.dist/runner/runner.js`):
@@ -147,6 +161,7 @@ CLI del runner (`node automation/.dist/runner/runner.js`):
 | `--no-preflight` | **debug only**: omite el gate (nunca para corridas QA) |
 | `--python <exe>` | Intérprete Python del pre-flight (default: `python`) |
 | `--junit [path]` | Exporta además JUnit XML (default: `<out>/junit.xml`). Opt-in; no altera `report.json`/`report.html`. |
+| `--browsers <ids>` | **M-07**: `chromium,firefox,webkit` (orden y subconjunto libres, sin duplicados). Solo `web`/`pwa`; todos deben estar declarados en `requirements.need.browsers`. Activa el modo matriz y captura `screenshot: on`. |
 
 ### Códigos de salida
 
@@ -154,8 +169,8 @@ CLI del runner (`node automation/.dist/runner/runner.js`):
 | --- | --- |
 | `0` | Todos los TCs ejecutados con PASS |
 | `1` | Algún FAIL/SKIPPED (**FAIL queda sin clasificar**; ver trace) **o** un fallo de Playwright no explicado por ningún resultado mapeado |
-| `2` | Usage/fatal: suite no existe, manifest inválido, spec faltante, sin reporte JSON |
-| `3` | Pre-flight BLOCKED: no se inicia la automatización; traces `BLOCKED` con causas |
+| `2` | Usage/fatal: suite no existe, manifest inválido, spec faltante, sin reporte JSON, `--browsers` inválido/duplicado/no declarado o usado en `api` |
+| `3` | Pre-flight BLOCKED: no se inicia la automatización; traces `BLOCKED` con causas. En matriz, un navegador solicitado no disponible bloquea **toda** la matriz. |
 
 El código de salida del proceso de Playwright es autoritativo. Si Playwright sale
 con código distinto de `0` y **ningún** Test Case mapeado registra FAIL/SKIPPED
@@ -212,19 +227,60 @@ re-ejecuta, reinterpreta ni clasifica la corrida. Es un artefacto **operacional*
 | `case.status = SKIPPED` | `<skipped message="…">` |
 | `infrastructure_errors[]` | `<error type="INFRASTRUCTURE">` en un caso sintético `INFRASTRUCTURE-ERROR-n` (`classname="<suite>.suite-level"`) |
 | `summary.errors` (data verification) | `<error type="DATA_VERIFICATION">` en casos sintéticos `DATA-VERIFICATION-ERROR-n` |
+| `summary.failed` por encima de los FAIL de casos | `<failure type="DATA_VERIFICATION">` en casos sintéticos `DATA-VERIFICATION-FAIL-n` (mantiene `failures` coherente sin inventar un Test Case) |
 | `case.duration_ms` | `time` en segundos con 3 decimales |
 | `run_id`, `report_id`, `app`, `platform`, `overall_status`, `preflight`, `auto_healing.*` | `<properties>` del `<testsuite>` |
-| `test_case_id` + `title` | `name="<TC> <title>"`, `classname="<suite_id>"`, `file="<spec>"` |
-| `case.evidence[]`, `case.auto_healing` | texto de `<system-out>` del caso |
+| M-07: `browser_runs[]` | `<property name="browsers">`, `browser.<id>.status`; `classname="<suite_id>.<browser>"` por caso |
+| `test_case_id` + `title` | `name="<TC> <title>"`, `classname="<suite_id>"` (legacy) o `"<suite_id>.<browser>"` (matriz), `file="<spec>"` |
+| `case.evidence[]`, `case.auto_healing` | texto de `<system-out>` del caso (incluye `browser:` en matriz) |
 
-Contadores derivados de los mismos datos: `tests` = casos + errores sintéticos;
-`failures` = FAIL; `skipped` = BLOCKED + SKIPPED; `errors` = infraestructura +
-data verification. Los casos sintéticos representan errores **de ejecución** de la
+Contadores derivados de los mismos datos: `tests` = casos + errores sintéticos +
+FAIL sintéticos de verificación; `failures` = FAIL de casos + verificaciones
+fallidas; `skipped` = BLOCKED + SKIPPED; `errors` = infraestructura + data
+verification. Los casos sintéticos representan errores **de ejecución** de la
 suite, nunca Test Cases de producto, y conservan la distinción PASS/FAIL/ERROR.
+En el reporte consolidado, los contadores reflejan las ejecuciones de todos los
+navegadores; sin `--browsers` la salida JUnit legacy no incorpora el navegador.
 
 Los mensajes se escapan (`& < > " '`), se eliminan los caracteres inválidos para
 XML 1.0 y los códigos ANSI que Playwright embebe en sus errores; los valores
 ausentes se omiten (nunca se inventan).
+
+### 5.2 Matriz multi-navegador (`--browsers`, M-07)
+
+```bash
+npm run suite -- --suite SUITE-demo-qaa-web --browsers chromium,firefox --out ../runs/matrix --junit
+```
+
+```
+<out>/
+├─ report.json / report.html / junit.xml    # consolidado (browser_runs[])
+├─ execution_trace.json
+├─ summary.json
+├─ data_verification.json                  # M-06: una vez por sesión
+└─ browsers/
+   ├─ chromium/{report.json,report.html,execution_trace.json,summary.json,evidence/}
+   └─ firefox/…
+```
+
+- El consolidado conserva `cases[]` con `browser` y agrega `browser_runs[]` con
+  `status`, `summary`, `duration_ms`, `capture`, `cases` y rutas a los artefactos
+  originales de cada navegador.
+- La pestaña **Comparativa** es siempre visible. Con menos de dos ejecuciones
+  comparables muestra una explicación, nunca una tabla vacía.
+- Las filas son Test Cases y las columnas navegadores. Una diferencia de estado se
+  marca como **Discrepancia** (no es un Bug); un caso ausente es **No ejecutado**;
+  un ID con título/spec distintos es **No comparable**.
+- Las capturas se muestran lado a lado con dimensiones reales y condiciones de
+  captura. La matriz fuerza `deviceScaleFactor: 1` para que los tres motores
+  produzcan 1280×720; si otra configuración genera una escala distinta, se
+  distingue de una diferencia de layout. Sin captura se muestra **Sin captura**.
+- La navegación de pestañas es accesible (roles WAI-ARIA, `aria-selected`,
+  `aria-controls`, flechas/Home/End).
+- M-06 se ejecuta una sola vez y se adjunta al trace consolidado; M-05 mantiene
+  stores separados por navegador (`<base>.<browser>.json` si se comparte).
+
+Alcance y limitaciones visuales: `docs/BROWSER-MATRIX-M07.md`.
 
 ## 6. Evidence
 
@@ -234,6 +290,9 @@ ausentes se omiten (nunca se inventan).
   (attachment `assertions.json` con `body` en base64) → `assertions.json` del TC.
 - Las rutas en `evidence[]` son **repo-relativas** con `/`.
 - PASS → log de assertions; FAIL → además screenshots/trace del intento fallido.
+- M-07: cada navegador tiene su propio `evidence/` bajo `browsers/<browser>/`; las
+  capturas llevan el `test_case_id` como prefijo para que dos casos del mismo
+  navegador no se sobrescriban. No se reutiliza evidencia entre navegadores.
 
 Los specs adjuntan evidencia vía `automation/runner/support.ts`:
 `targetUrl()`, `recordAssertion(list, name, passed, detail?)`,
@@ -243,7 +302,7 @@ Los specs adjuntan evidencia vía `automation/runner/support.ts`:
 
 ```bash
 npm test
-# → 68 passed (2 infra.smoke + 33 runner.infra + 8 junit + 25 sqlite-adapter)  [1 corrida, sin intervención IA]
+# → 88 passed (2 infra.smoke + 33 runner.infra + 8 junit + 25 sqlite-adapter + 20 browsers)  [1 corrida, sin intervención IA]
 
 npm run suite:demo-web
 # pre-flight: READY
@@ -254,6 +313,13 @@ npm run suite:demo-web
 npm run suite:demo-api
 # pre-flight: READY · 2 passed
 # [PASS] TC-DEMO-API-1 · [PASS] TC-DEMO-API-2
+
+npm run demo:matrix
+# pre-flight: READY
+# [chromium] PASS: 2 PASS / 0 FAIL / 0 SKIPPED
+# [firefox]  PASS: 2 PASS / 0 FAIL / 0 SKIPPED
+# [webkit]   PASS: 2 PASS / 0 FAIL / 0 SKIPPED
+# matrix R-…: PASS — 6 PASS / 0 FAIL / 0 SKIPPED across 3 browser(s)
 ```
 
 Validación M-01 sobre un directorio de corrida:
@@ -274,7 +340,9 @@ El runner re-ejecuta **idéntico** resultado (mismos TCs, mismos status) sin
 ninguna intervención de modelo — verificado en `runner.infra.spec.ts`
 ("reuse: a saved automation re-runs without AI intervention").
 
-## 8. Pruebas de infraestructura (`automation/tests/runner.infra.spec.ts`, 33 tests)
+## 8. Pruebas de infraestructura
+
+`automation/tests/runner.infra.spec.ts` (33 tests):
 
 1. Web PASS con asociación a `test_case_id` y evidence real.
 2. API PASS (fixture `request` de Playwright, sin Axios/Newman).
@@ -342,9 +410,25 @@ M-06 (verificación de datos SQLite, read-only), 7 tests adicionales:
     cross-association`: la asociación explícita por `test_case_id` evita
     cruces entre TC-1 y TC-10.
 
-> Los 33 tests son **infraestructura ejecutable** del runner; no son Test Cases de
-> negocio. Los Test Cases de las suites de auto-healing son 12, declarados en los
-> manifiestos `SUITE-heal-demo-*`.
+M-07 (matriz multi-navegador), 20 tests adicionales en
+`automation/tests/browsers.spec.ts`:
+
+31. Validación de `--browsers` (IDs, duplicados, vacío, `api`, no declarado).
+32. Compatibilidad legacy: reporte sin `browser`/`browser_runs`, captura
+    `only-on-failure` y Comparativa con explicación.
+33. Matriz de 2 y 3 navegadores, columnas, discrepancias y casos no comparables.
+34. Caso ausente (`No ejecutado`), cobertura incompleta y un solo navegador.
+35. Capturas presentes/ausentes, dimensiones reales equivalentes y detección
+    sintética de una diferencia de escala.
+36. Escaping/XSS, enlaces relativos y navegación de pestañas por teclado.
+37. Coherencia JSON/HTML/JUnit y FAIL sintético de M-06.
+38. Evidencia y stores aislados; error de infraestructura por navegador con
+    continuidad de los restantes; caso seleccionado sin resultado (no PASS
+    global); M-05 y M-06 en matriz.
+
+> Los 33 + 20 tests son **infraestructura ejecutable** del runner; no son Test
+> Cases de negocio. Los Test Cases de las suites de auto-healing son 12,
+> declarados en los manifiestos `SUITE-heal-demo-*`.
 
 Servidores demo aislados: `automation/scripts/serve-demo.mjs` (puerto 4173;
 puertos 4176+ para TCs temporales). TCs FAIL/block usan manifiestos temporales
@@ -357,6 +441,8 @@ artefactos `test-case`.
   selecciona locators y nunca clasifica ni altera el resultado real.
 - Sin Cucumber/BDD, performance, mobile ni integraciones externas.
 - Sin importación Postman/Swagger (M-09). El generador de reportes (M-02) se limita a `report.json` + `report.html` por corrida.
+- M-07 compara resultados funcionales y capturas lado a lado; **no** hace pixel diff, imágenes diff, detección de regiones, baselines ni tolerancias visuales (M-08). Una discrepancia de estado requiere Failure Classification y no se reporta como Bug confirmado.
+- La matriz requiere los motores instalados (`npm run browsers:install:all`); no los descarga durante la corrida. Fuerza `deviceScaleFactor: 1` en los tres motores para que las capturas reales coincidan en 1280×720; el perfil `Desktop Safari` de WebKit usa 2 por defecto, pero el modo matriz lo sobrescribe.
 - M-06 (verificación de datos) soporta solo SQLite (`node:sqlite`), en modo read-only y con una sola sentencia `SELECT`/`WITH` por verificación.
 - Un resultado solo se puede considerar validado si el trace lo declara con
   evidencia; el runner no corrige ni reinterpreta resultados.
@@ -364,3 +450,11 @@ artefactos `test-case`.
   usa.
 - La señal del QA Reviewer es declarativa (M-04 la registra como tal); el
   runner no la convierte en comprobación real.
+
+## Aislamiento de descubrimiento en ejecuciones concurrentes (M-31)
+
+El runner calcula el ancestro comun de los specs seleccionados y lo pasa a la configuracion de Playwright como `QAA_TEST_DIR`. `automation/runner/config.ts` usa ese directorio como `testDir` (fallback: raiz del repositorio).
+
+Motivo: con `testDir = repoRoot`, Playwright recorria `automation/.artifacts` y otros directorios runtime que otros tests crean y eliminan en paralelo, provocando `ENOENT ... scandir` o resultados no asociados. El mapeo de `results.raw.json` resuelve el campo `file` (relativo al `testDir` efectivo) contra el spec absoluto del Test Case.
+
+Esto no cambia que tests se ejecutan: los argumentos posicionales y `--grep` siguen seleccionando los mismos specs/tests. Solo acota el descubrimiento y hace determinista la asociacion.

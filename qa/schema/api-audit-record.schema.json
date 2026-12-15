@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M31 API Audit Record",
+  "description": "Registro append-only de una solicitud o decision. Incluye operacion, motivo, alcance, riesgo, solicitante, aprobador, decision y resultado; nunca tokens.",
+  "type": "object",
+  "properties": {
+    "audit_id": { "type": "string", "minLength": 1 },
+    "timestamp": { "type": "string", "minLength": 1 },
+    "request_id": { "type": "string", "minLength": 1 },
+    "subject": { "type": "string", "minLength": 1 },
+    "key_id": { "type": "string", "minLength": 1 },
+    "roles": { "type": "array", "items": { "enum": ["viewer", "tester", "lead", "admin"] } },
+    "method": { "type": "string", "minLength": 1 },
+    "path": { "type": "string", "minLength": 1 },
+    "project_id": { "type": ["string", "null"] },
+    "operation": { "type": "string", "minLength": 1 },
+    "reason": { "type": ["string", "null"] },
+    "scope": { "type": ["string", "null"] },
+    "risk": { "enum": ["LOW", "MEDIUM", "HIGH"] },
+    "decision": { "enum": ["ALLOW", "DENY"] },
+    "http_status": { "type": "integer", "minimum": 100, "maximum": 599 },
+    "result": { "enum": ["SUCCESS", "ERROR"] },
+    "error_code": { "type": "string" },
+    "approver": { "type": ["string", "null"] },
+    "approval_decision": { "type": ["string", "null"] },
+    "duration_ms": { "type": "integer", "minimum": 0 }
+  },
+  "required": ["audit_id", "timestamp", "request_id", "subject", "key_id", "roles", "method", "path", "operation", "risk", "decision", "http_status", "result", "duration_ms"],
+  "additionalProperties": false
+}

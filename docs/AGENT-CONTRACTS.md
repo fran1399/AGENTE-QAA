@@ -553,3 +553,55 @@ Contracts are backed by JSON Schemas (Draft 2020-12) in `qa/schema/` and an exec
 - Guarantee: validation is read-only and never transforms. It does not turn FAIL into PASS, does not confirm Bugs, does not upgrade verdicts, and preserves BLOCKED / NOT VERIFIED / INSUFFICIENT_EVIDENCE.
 - Gate: artifacts that fail validation block consolidation; a report is not final while its artifacts are invalid.
 - Compatibility notes and migration proposals for the existing artifacts are documented in `docs/CONTRACTS-VALIDATION.md`.
+
+## M-29 Observability Contracts
+
+- `observability-event`: structured event with `event_id`, `event_type`, `timestamp`, `project_id`, `source`, `severity`, correlation fields and metadata.
+- `observability-metric`: project/mission/agent/automation metrics, rates, durations and flakiness.
+- `observability-alert`: deduplicated alert with evidence and lifecycle status.
+- `observability-health`: component health; blocked integrations are never reported HEALTHY.
+- Schemas: `qa/schema/observability-*.schema.json`.
+
+## M-30 Pipeline Contracts
+
+Required contracts (schemas in `qa/schema/`):
+
+- `PipelineProvider` -> `pipeline-provider`
+- `PipelineEvent` -> `pipeline-event`
+- `PipelineExecution` -> `pipeline-execution`
+- `PipelinePolicy` -> `pipeline-policy`
+- `QualityGate` -> `quality-gate`
+- `PipelineResult` -> `pipeline-result`
+- `PipelineArtifact` -> `pipeline-artifact`
+- `PipelineApproval` -> `pipeline-approval`
+- `PipelineExecutionHistory` -> `pipeline-execution-history`
+
+Rules:
+
+- Result states: `PASS`, `FAIL`, `BLOCKED`, `ERROR`, `INCONCLUSIVE`, `REQUIRES_APPROVAL`, `CANCELLED`.
+- Exit codes: PASS=0, FAIL=1, ERROR=2, BLOCKED=3, INCONCLUSIVE=4, REQUIRES_APPROVAL=5, CANCELLED=130.
+- A quality gate never converts FAIL into PASS; missing evidence/artifacts can produce INCONCLUSIVE.
+- `PENDING` approval authorizes nothing. External publication requires explicit approval and an enabled adapter.
+- Provider descriptors never claim `VERIFIED_REMOTE` without remote evidence.
+- Traceability: `PROJECT -> PIPELINE -> EVENT -> MISSION -> TASK -> EXECUTION -> EVIDENCE -> RESULT`.
+- Architecture and status: `docs/PIPELINE-M30.md`.
+## M-31 API Service Contracts
+
+Versioned envelope and resources live in `automation/api/api-contracts.ts`; JSON Schemas in `qa/schema/`:
+
+- `api-response` (`api-response.schema.json`): `api_version`, `request_id`, `data`, optional `meta.pagination`.
+- `api-error` (`api-error.schema.json`): normalized error code/message/retryable, never a stack trace or secret.
+- `api-audit-record` (`api-audit-record.schema.json`): operation, reason, scope, risk, requester, approver, decision and result; tokens are never recorded.
+
+Resource contracts: `ProjectResource`, `MissionResource`, `ExecutionResource`, `AutomationResource`, `MetricsResource`, `EvidenceResource`, `IntegrationResource`, `ApprovalResource`, `PipelineResource`, `EventResource`.
+
+Rules:
+
+- API version `v1` in path and envelope; incompatible changes require `v2`.
+- Authentication is a local Bearer API key (SHA-256 hash in config); it is not an enterprise identity system.
+- Roles `viewer`/`tester`/`lead`/`admin` and per-project authorization are enforced before handlers.
+- A key without project access receives FORBIDDEN; unknown project receives NOT_FOUND.
+- Sensitive operations require explicit permission and human approval where applicable.
+- `PENDING` approval authorizes nothing.
+- Integration states never claim remote verification without evidence.
+- OpenAPI is served by the API itself (`GET /api/v1/openapi.json`).

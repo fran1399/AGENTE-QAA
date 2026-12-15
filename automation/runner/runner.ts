@@ -34,6 +34,7 @@ import {
 } from 'node:fs';
 import {
   basename,
+  dirname,
   extname,
   join,
   relative,
@@ -41,9 +42,66 @@ import {
   sep,
 } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { generateReports, type ReportInput } from './report.js';
+import {
+  generateReports,
+  type BrowserRun,
+  type ReportCase,
+  type ReportInput,
+  type ReportStatus,
+  type ReportSummary,
+  type ReportCaseVisual,
+} from './report.js';
 import { writeJUnitXml } from './junit.js';
 import { executeDataVerification, type DataVerificationRequest } from './sqlite-adapter.js';
+import {
+  BROWSER_INFO,
+  browserStorePath,
+  declaredBrowsers,
+  isBrowserId,
+  parseBrowserSelection,
+  type BrowserId,
+} from './browsers.js';
+import {
+  compareAgainstBaseline,
+  type VisualComparisonResult,
+} from './image-comparison.js';
+import {
+  baselineExists,
+  createBaseline,
+  getBaselinesRoot,
+  type BaselineListing,
+} from './baseline-manager.js';
+import {
+  loadGlobalContext,
+  isModuleEnabled,
+  type GlobalContext,
+} from './global-context.js';
+import {
+  getProjectContext,
+  createProject,
+  listProjects,
+  projectExists,
+  projectContextPath,
+  getProjectEvidenceDir,
+  getProjectReportsDir,
+  getProjectStoresDir,
+  getProjectBaselinesDir,
+} from './project-context.js';
+import type { ProjectContext as ProjectContextType } from './project-types.js';
+import {
+  loadRegistry,
+  saveRegistry,
+  registerProject,
+  getActiveProjectId,
+  setActiveProject,
+  hasActiveProject,
+  listRegisteredProjects,
+} from './project-registry.js';
+import {
+  scanAccessibility,
+  type A11yScanResult,
+  type ReportCaseA11y,
+} from './accessibility.js';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url)); // <root>/automation/.dist/runner/
 const REPO_ROOT = resolve(HERE, '..', '..', '..');
@@ -60,6 +118,12 @@ const EXIT_PREFLIGHT_BLOCKED = 3;
 
 const PLATFORMS = ['web', 'pwa', 'api', 'hybrid', 'native', 'static'];
 const ADAPTERS = ['playwright'];
+
+// M-07 capture policies. Matrix runs capture every Test Case in every browser
+// (equivalent conditions); the legacy mode keeps the existing only-on-failure
+// policy untouched.
+const MATRIX_SCREENSHOT = 'on' as const;
+const LEGACY_SCREENSHOT = 'only-on-failure' as const;
 
 interface TcDef {
   test_case_id: string;
@@ -145,7 +209,19 @@ interface RunnerArgs {
   autohealStore?: string;
   junit: boolean;
   junitPath?: string;
+  browsers?: string;
+  visualBaseline?: boolean;
+  visualThreshold?: number;
+  createBaseline?: boolean;
+  a11y?: boolean;
+  project?: string;
   help: boolean;
+}
+
+interface BrowserPlan {
+  /** False when `--browsers` was not supplied (legacy Chromium behaviour). */
+  matrix: boolean;
+  browsers: BrowserId[];
 }
 
 class FatalError extends Error {
@@ -214,6 +290,53 @@ function parseArgs(argv: string[]): RunnerArgs {
         }
         break;
       }
+      case '--browsers': {
+        // M-07: opt-in browser matrix. The value is validated later against the
+        // browser vocabulary and the suite declaration.
+        const value = argv[i + 1];
+        if (value === undefined || value.startsWith('--')) {
+          fail('--browsers requires a comma-separated list (e.g. --browsers chromium,firefox)', EXIT_USAGE);
+        }
+        args.browsers = argv[++i];
+        break;
+      }
+      case '--visual-baseline': {
+        // M-08: enable visual comparison against approved baselines.
+        args.visualBaseline = true;
+        break;
+      }
+      case '--visual-threshold': {
+        // M-08: tolerance threshold (0-100) for visual comparison.
+        const value = argv[i + 1];
+        if (value === undefined || value.startsWith('--')) {
+          fail('--visual-threshold requires a number (0-100)', EXIT_USAGE);
+        }
+        const n = Number(value);
+        if (!Number.isFinite(n) || n < 0 || n > 100) {
+          fail('--visual-threshold must be between 0 and 100', EXIT_USAGE);
+        }
+        args.visualThreshold = n;
+        break;
+      }
+      case '--create-baseline': {
+        // M-08: create baselines from current captures (explicit, never automatic).
+        args.createBaseline = true;
+        break;
+      }
+      case '--a11y': {
+        // M-09: enable automated accessibility scanning on rendered pages.
+        args.a11y = true;
+        break;
+      }
+      case '--project': {
+        // M-10: select a project context for isolated execution.
+        const value = argv[i + 1];
+        if (value === undefined || value.startsWith('--')) {
+          fail('--project requires a project ID (e.g. --project PROJ-001)', EXIT_USAGE);
+        }
+        args.project = argv[++i];
+        break;
+      }
       default:
         fail(`unknown argument: ${a}`, EXIT_USAGE);
     }
@@ -237,13 +360,40 @@ Options:
                         Default: <out>/autoheal_store.json (per-run, no cross-run reuse)
   --junit [path]        Also export JUnit XML (default: <out>/junit.xml). Opt-in:
                         report.json/report.html are always generated and never replaced.
+  --browsers <list>     M-07: run the same suite in several browsers and produce a
+                        consolidated report with the Comparativa tab. Only web/pwa;
+                        allowed: chromium, firefox, webkit. Every browser must be
+                        declared in requirements.need.browsers. Without this flag the
+                        runner keeps the legacy single-Chromium behaviour.
+  --visual-baseline     M-08: enable visual comparison against approved baselines.
+                        Compares each capture with its baseline (same Test Case,
+                        browser, viewport, scale). Results are added to the report.
+  --visual-threshold <n> M-08: tolerance threshold 0-100 for visual comparison
+                        (default: 5). A diff percentage above the threshold yields
+                        status DIFF.
+  --create-baseline     M-08: create baselines from current captures (explicit).
+                        Requires --visual-baseline. Never automatic in CI.
+  --a11y                M-09: enable automated accessibility scanning on rendered
+                        pages. WCAG-based heuristic checks (image alt text, button
+                        names, form labels, heading order, page title, landmarks).
+                        Results are added to the report; findings do not change the
+                        functional PASS/FAIL status.
+  --project <id>        M-10: select a project context for isolated execution.
+                        Uses the project's baselines, stores, evidence dir and
+                        report dir. If not specified, runs in global context
+                        (legacy behavior).
   -h, --help            Show this help
 
 Exit codes:
   0  all selected Test Cases PASS
   1  at least one FAIL or SKIPPED
   2  usage / fatal (missing suite, invalid manifest, missing spec or report)
-  3  pre-flight BLOCKED (automation was not started; traces record the block)`);
+  3  pre-flight BLOCKED (automation was not started; traces record the block)
+
+M-07 output layout (with --browsers):
+  <out>/report.json|report.html      consolidated (browser_runs[] + Comparativa)
+  <out>/browsers/<browser>/          isolated per-browser run (report, trace, evidence)
+  <out>/data_verification.json       M-06 verifications, executed once per session`);
 }
 
 function loadManifest(args: RunnerArgs): Manifest {
@@ -283,6 +433,13 @@ function loadManifest(args: RunnerArgs): Manifest {
       }
     }
   }
+  if (need && typeof need === 'object') {
+    // M-07: `need.browsers` is the declared support list of the suite. It must
+    // only contain known browser ids; the actual selection is validated in
+    // resolveBrowserPlan.
+    const declared = declaredBrowsers((need as Record<string, unknown>).browsers);
+    errors.push(...declared.errors);
+  }
   if (!Array.isArray(data.test_cases) || data.test_cases.length === 0) errors.push('test_cases (non-empty array) is required');
   for (const [i, tc] of (data.test_cases as unknown[] | undefined)?.entries() ?? []) {
     const t = tc as Record<string, unknown> | undefined;
@@ -309,6 +466,38 @@ function selectTestCases(manifest: Manifest, requested: string[]): TcDef[] {
   return requested.map((id) => byId.get(id)!);
 }
 
+/**
+ * M-07: resolves the browser plan of the run.
+ *
+ * Without `--browsers` the legacy behaviour is preserved exactly: Chromium,
+ * single report, existing output paths and capture policy. With `--browsers`
+ * the flag is validated (platform, vocabulary, suite declaration) and every
+ * invalid value exits with code 2 before anything is executed.
+ */
+function resolveBrowserPlan(manifest: Manifest, args: RunnerArgs): BrowserPlan {
+  if (args.browsers === undefined) return { matrix: false, browsers: ['chromium'] };
+  if (!['web', 'pwa'].includes(manifest.platform)) {
+    fail(`--browsers is only supported for web/pwa suites (suite '${manifest.suite_id}' declares platform '${manifest.platform}')`, EXIT_USAGE);
+  }
+  const selection = parseBrowserSelection(args.browsers);
+  if (selection.errors.length > 0) {
+    fail(`invalid --browsers '${args.browsers}': ${selection.errors.join('; ')}`, EXIT_USAGE);
+  }
+  const declared = declaredBrowsers(manifest.requirements.need.browsers);
+  if (declared.errors.length > 0) {
+    fail(`invalid requirements.need.browsers in suite '${manifest.suite_id}': ${declared.errors.join('; ')}`, EXIT_USAGE);
+  }
+  const unsupported = selection.browsers.filter((b) => !declared.browsers.includes(b));
+  if (unsupported.length > 0) {
+    const listed = declared.browsers.length > 0 ? declared.browsers.join(', ') : 'none';
+    fail(
+      `browser(s) not declared as supported by suite '${manifest.suite_id}': ${unsupported.join(', ')} (declared: ${listed})`,
+      EXIT_USAGE,
+    );
+  }
+  return { matrix: true, browsers: selection.browsers };
+}
+
 // -- external processes ----------------------------------------------------//
 
 function runCapture(cmd: string, args: string[], cwd: string): Promise<{ code: number | null; stdout: string; stderr: string }> {
@@ -323,8 +512,17 @@ function runCapture(cmd: string, args: string[], cwd: string): Promise<{ code: n
   });
 }
 
-async function runPreflight(manifest: Manifest, evidenceDir: string, outDir: string, python: string): Promise<PreflightRecord> {
-  const need = { ...manifest.requirements.need, evidence_dir: evidenceDir, requires_evidence: true };
+async function runPreflight(
+  manifest: Manifest,
+  evidenceDir: string,
+  outDir: string,
+  python: string,
+  browsersOverride?: BrowserId[],
+): Promise<PreflightRecord> {
+  const need: Record<string, unknown> = { ...manifest.requirements.need, evidence_dir: evidenceDir, requires_evidence: true };
+  // M-07: the detector checks every requested browser; a missing one blocks the
+  // whole matrix (exit 3) before any browser is executed.
+  if (browsersOverride) need.browsers = browsersOverride;
   const reqFile = join(outDir, 'preflight.requirements.json');
   writeFileSync(reqFile, JSON.stringify({
     task: manifest.requirements.task ?? manifest.suite_id,
@@ -375,12 +573,40 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/**
+ * Directorio comun de los specs seleccionados.
+ *
+ * Playwright descubre archivos recorriendo `testDir`. Si se usa la raiz del repo
+ * mientras otros tests crean/borran directorios de artefactos concurrentes, el
+ * escaneo puede fallar con ENOENT en un directorio ajeno a esta ejecucion. Se
+ * limita el descubrimiento al ancestro comun de los specs de ESTA corrida.
+ */
+function commonSpecDir(specFiles: string[]): string {
+  if (specFiles.length === 0) return REPO_ROOT;
+  const normalized = specFiles.map((file) => resolve(file));
+  const lower = (value: string): string => (process.platform === 'win32' ? value.toLowerCase() : value);
+  const contains = (parent: string, child: string): boolean => {
+    const p = lower(parent).replace(/[\\/]+$/, '');
+    const c = lower(child);
+    return c === p || c.startsWith(`${p}${sep}`);
+  };
+  let ancestor = dirname(normalized[0]);
+  for (const file of normalized.slice(1)) {
+    while (!contains(ancestor, file) && dirname(ancestor) !== ancestor) {
+      ancestor = dirname(ancestor);
+    }
+  }
+  return ancestor;
+}
+
 function runPlaywright(
   specFiles: string[],
   outDir: string,
   targetUrl: string,
   autoheal: { mode: string; store: string; runId: string; app: string; suiteId: string },
   testNames: string[],
+  browser?: BrowserId,
+  screenshot?: 'on' | 'only-on-failure',
 ): Promise<number> {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
@@ -392,7 +618,20 @@ function runPlaywright(
     QAA_AUTOHEAL_RUN_ID: autoheal.runId,
     QAA_APP: autoheal.app,
     QAA_SUITE_ID: autoheal.suiteId,
+    // Acota el descubrimiento de Playwright a los specs de esta ejecucion.
+    QAA_TEST_DIR: commonSpecDir(specFiles),
   };
+  // M-07: the per-browser project and capture policy are injected through the
+  // environment (the config never hardcodes them). Legacy calls omit both and
+  // the config falls back to Chromium + only-on-failure.
+  if (browser) {
+    env.QAA_BROWSER = browser;
+    // Each engine is a separate process already; running its cases with one
+    // worker keeps context teardown deterministic (Firefox can race when
+    // several contexts close at once under system load).
+    env.QAA_WORKERS = '1';
+  }
+  if (screenshot) env.QAA_SCREENSHOT = screenshot;
   // Playwright CLI positional args are filters over test files: relative
   // repo-root paths (forward slashes) match the files in the runner config
   // (testDir = <root>/automation). Spawn cwd is the repo root.
@@ -438,11 +677,14 @@ function readRawReport(outDir: string): RawReport {
   }
 }
 
-function copyAttachment(target: string, outDir: string, evidenceDir: string): string | null {
+function copyAttachment(target: string, outDir: string, evidenceDir: string, testCaseId: string): string | null {
   if (!existsSync(target)) return null;
   const rel = normPath(relative(REPO_ROOT, outDir));
   const destDir = resolve(evidenceDir);
-  const fileName = basename(target);
+  // Playwright names every screenshot `test-finished-1.png`, so without the
+  // Test Case prefix two cases of the same run would overwrite each other and
+  // the report would link both to the same image (M-07 evidence isolation).
+  const fileName = `${testCaseId}_${basename(target)}`;
   const dest = join(destDir, fileName);
   try {
     copyFileSync(target, dest);
@@ -469,7 +711,7 @@ function buildEvidence(attempt: RawAttempt, evidenceDir: string, outDir: string,
   for (const att of attempt.attachments ?? []) {
     if (att.path && existsSync(att.path) && !seen.has(att.path)) {
       seen.add(att.path);
-      const rel = copyAttachment(att.path, outDir, evidenceDir);
+      const rel = copyAttachment(att.path, outDir, evidenceDir, tc.test_case_id);
       if (rel) paths.push(rel);
     }
   }
@@ -493,10 +735,14 @@ function errorText(attempt: RawAttempt): string {
  * failure. Only the exit code and the first line of the first global error are
  * included: enough to act on it without dumping unrelated text into the report.
  */
-function playwrightFailureMessage(code: number, raw: RawReport): string {
-  const first = (raw.errors ?? [])
+function firstGlobalError(raw: RawReport | undefined): string {
+  return (raw?.errors ?? [])
     .map((e) => (e?.message ?? '').split('\n')[0].trim())
-    .filter(Boolean)[0];
+    .filter(Boolean)[0] ?? '';
+}
+
+function playwrightFailureMessage(code: number, raw: RawReport): string {
+  const first = firstGlobalError(raw);
   const detail = first ? ` First error: ${first.slice(0, 200)}` : '';
   return `Playwright process exited with code ${code}, but no mapped Test Case recorded FAIL or SKIPPED: ` +
     `the failure is not represented in the consolidated result.${detail}`;
@@ -508,6 +754,7 @@ function mapTests(
   raw: RawReport,
   outDir: string,
   runId: string,
+  browser?: BrowserId,
 ): { traces: Record<string, unknown>[]; passed: number; failed: number; skipped: number; unmatched: number } {
   const flat = flattenReport(raw);
   const traces: Record<string, unknown>[] = [];
@@ -515,6 +762,8 @@ function mapTests(
   let failed = 0;
   let skipped = 0;
   const matchedFiles = new Set<string>();
+  // El JSON reporter expresa `file` relativo al testDir efectivo de la corrida.
+  const effectiveTestDir = commonSpecDir(selected.map((tc) => resolve(REPO_ROOT, tc.spec)));
 
   for (const tc of selected) {
     const specRel = normPath(tc.spec);
@@ -525,7 +774,8 @@ function mapTests(
         fileNorm === specRel ||
         fileNorm === specAbs ||
         fileNorm.endsWith(specRel) ||
-        normPath(resolve(REPO_ROOT, fileNorm)) === specAbs
+        normPath(resolve(REPO_ROOT, fileNorm)) === specAbs ||
+        normPath(resolve(effectiveTestDir, fileNorm)) === specAbs
       );
     });
     const byTitle = matches.filter((f) => f.title === tc.test_name);
@@ -537,7 +787,7 @@ function mapTests(
     }
     const attempt = byTitle[0].attempt;
     matchedFiles.add(byTitle[0].file);
-    traces.push(buildTrace(manifest, runId, tc, attempt, outDir));
+    traces.push(buildTrace(manifest, runId, tc, attempt, outDir, browser));
     if (attempt.status === 'passed') passed += 1;
     else if (attempt.status === 'skipped' || attempt.status === 'interrupted') skipped += 1;
     else failed += 1;
@@ -546,7 +796,7 @@ function mapTests(
   return { traces, passed, failed, skipped, unmatched };
 }
 
-function buildTrace(manifest: Manifest, runId: string, tc: TcDef, attempt: RawAttempt, outDir: string): Record<string, unknown> {
+function buildTrace(manifest: Manifest, runId: string, tc: TcDef, attempt: RawAttempt, outDir: string, browser?: BrowserId): Record<string, unknown> {
   const evidenceDir = join(outDir, 'evidence');
   const status = attempt.status === 'passed' ? 'PASS' : (attempt.status === 'skipped' || attempt.status === 'interrupted' ? 'SKIPPED' : 'FAIL');
   const executed = attempt.status !== 'skipped' && attempt.status !== 'interrupted';
@@ -603,12 +853,13 @@ function buildTrace(manifest: Manifest, runId: string, tc: TcDef, attempt: RawAt
     started_at: startedAt,
     ended_at: endedAt,
     assertions,
+    ...(browser ? { browser } : {}),
     ...(err ? { error: err } : {}),
     ...(notes ? { notes } : {}),
   };
 }
 
-function blockedTrace(manifest: Manifest, runId: string, tc: TcDef, causes: unknown[]): Record<string, unknown> {
+function blockedTrace(manifest: Manifest, runId: string, tc: TcDef, causes: unknown[], browser?: BrowserId): Record<string, unknown> {
   const now = new Date().toISOString();
   return {
     trace_id: `TR-${runId}-${tc.test_case_id}`,
@@ -630,6 +881,7 @@ function blockedTrace(manifest: Manifest, runId: string, tc: TcDef, causes: unkn
     app: manifest.app,
     platform: manifest.platform,
     spec: tc.spec,
+    ...(browser ? { browser } : {}),
     run_id: runId,
     started_at: now,
     ended_at: now,
@@ -656,12 +908,14 @@ function writeSummary(
   runId: string,
   counts: { selected: number; passed: number; failed: number; errors: number; skipped: number; blocked: number; preflight: string; evidence: number; playwright_exit_code?: number; infrastructure_errors?: number },
   heal?: AutoHealStats,
+  browser?: BrowserId,
 ): void {
   const payload: Record<string, unknown> = {
     run_id: runId,
     suite_id: manifest.suite_id,
     app: manifest.app,
     platform: manifest.platform,
+    ...(browser ? { browser } : {}),
     preflight: counts.preflight,
     selected: counts.selected,
     passed: counts.passed,
@@ -710,6 +964,60 @@ function caseDurationMs(startedAt: unknown, endedAt: unknown): number {
   return Math.round(delta);
 }
 
+/**
+ * Maps a trace to the report model. The browser is carried through when present
+ * (M-07) so the consolidated report can tell apart the same Test Case executed
+ * in different engines. Nothing is invented: absent fields stay absent.
+ */
+function caseFromTrace(trace: Record<string, unknown>, outDir: string): ReportCase {
+  const evidence = (trace.evidence as string[]) ?? [];
+  const autoHealing = trace.auto_healing as Record<string, unknown> | undefined;
+  const visual = trace.visual as ReportCaseVisual | undefined;
+
+  // M-09: look for accessibility evidence attachments and parse them.
+  const a11yEvidence = evidence.find((e) => e.endsWith('.json') && basename(e).startsWith('a11y-'));
+  let a11y: ReportCaseA11y | undefined;
+  if (a11yEvidence) {
+    // Try the path as-is first, then relative to repo root (matrix runs may
+    // store evidence in browser subdirectories).
+    const candidatePaths = [a11yEvidence, resolve(REPO_ROOT, a11yEvidence)];
+    let abs: string | undefined;
+    for (const p of candidatePaths) {
+      if (existsSync(p)) {
+        abs = p;
+        break;
+      }
+    }
+    if (abs) {
+      try {
+        const parsed = JSON.parse(readFileSync(abs, 'utf8')) as A11yScanResult;
+        a11y = {
+          test_case_id: String(trace.test_case_id ?? ''),
+          browser: typeof trace.browser === 'string' ? trace.browser : '',
+          scan: parsed,
+        };
+      } catch {
+        // Corrupt a11y attachment: skip silently, evidence path still recorded.
+      }
+    }
+  }
+
+  return {
+    test_case_id: String(trace.test_case_id ?? ''),
+    title: String(trace.title ?? ''),
+    status: trace.status as 'PASS' | 'FAIL' | 'BLOCKED' | 'SKIPPED',
+    duration_ms: caseDurationMs(trace.started_at, trace.ended_at),
+    spec: String(trace.spec ?? ''),
+    ...(trace.browser ? { browser: String(trace.browser) } : {}),
+    ...(trace.error ? { error: String(trace.error) } : {}),
+    ...(trace.block_reason ? { block_reason: String(trace.block_reason) } : {}),
+    evidence,
+    ...(autoHealing ? { auto_healing: autoHealing } : {}),
+    ...(visual ? { visual } : {}),
+    ...(a11y ? { a11y } : {}),
+  };
+}
+
 function buildReportInput(
   manifest: Manifest,
   runId: string,
@@ -722,34 +1030,27 @@ function buildReportInput(
   traces: Record<string, unknown>[],
   infraErrors: string[] = [],
   heal?: AutoHealStats,
+  extra: { browser?: string; browserRuns?: BrowserRun[] } = {},
 ): ReportInput {
   const endedAt = new Date().toISOString();
-  const omitted = counts.selected - counts.passed - counts.failed - counts.errors - counts.skipped - counts.blocked;
-
-  const cases = traces.map((t) => {
-    const tc = t as Record<string, unknown>;
-    const evidence = (tc.evidence as string[]) ?? [];
-    const autoHealing = tc.auto_healing as Record<string, unknown> | undefined;
-    return {
-      test_case_id: String(tc.test_case_id ?? ''),
-      title: String(tc.title ?? ''),
-      status: tc.status as 'PASS' | 'FAIL' | 'BLOCKED' | 'SKIPPED',
-      duration_ms: caseDurationMs(tc.started_at, tc.ended_at),
-      spec: String(tc.spec ?? ''),
-      ...(tc.error ? { error: String(tc.error) } : {}),
-      ...(tc.block_reason ? { block_reason: String(tc.block_reason) } : {}),
-      evidence,
-      ...(autoHealing ? { auto_healing: autoHealing } : {}),
-    };
-  });
+  const cases = traces.map((t) => caseFromTrace(t, outDir));
+  // `executed` and `omitted` describe Test Case executions. Data-verification
+  // failures/errors are session-level and are counted in `failed`/`errors`, not
+  // as extra executions (otherwise executed could exceed selected).
+  const executed = cases.filter((c) => c.status === 'PASS' || c.status === 'FAIL').length;
+  const skippedCases = cases.filter((c) => c.status === 'SKIPPED').length;
+  const blockedCases = cases.filter((c) => c.status === 'BLOCKED').length;
+  const omitted = Math.max(0, counts.selected - executed - skippedCases - blockedCases);
 
   const evidenceIndex = traces.flatMap((t) => {
     const tc = t as Record<string, unknown>;
     const tcId = String(tc.test_case_id ?? '');
+    const browser = typeof tc.browser === 'string' ? tc.browser : undefined;
     return ((tc.evidence as string[]) ?? []).map((path) => ({
       path,
       type: 'screenshot' as const,
       test_case_id: tcId,
+      ...(browser ? { browser } : {}),
     }));
   });
 
@@ -758,18 +1059,20 @@ function buildReportInput(
     suite_id: manifest.suite_id,
     app: manifest.app,
     platform: manifest.platform,
+    ...(extra.browser ? { browser: extra.browser } : {}),
+    ...(extra.browserRuns ? { browser_runs: extra.browserRuns } : {}),
     started_at: startedAt,
     ended_at: endedAt,
     overall_status: overallStatus,
     summary: {
       selected: counts.selected,
-      executed: counts.passed + counts.failed + counts.errors,
+      executed,
       passed: counts.passed,
       failed: counts.failed,
       errors: counts.errors,
       blocked: counts.blocked,
       skipped: counts.skipped,
-      omitted: Math.max(0, omitted),
+      omitted,
     },
     cases,
     preflight: {
@@ -778,6 +1081,18 @@ function buildReportInput(
     },
     evidence_index: evidenceIndex,
   };
+
+  // M-08: collect visual comparison results from traces that carry them.
+  const visualComparisons = cases.filter((c) => c.visual).map((c) => c.visual!);
+  if (visualComparisons.length > 0) {
+    input.visual_comparisons = visualComparisons;
+  }
+
+  // M-09: collect accessibility scan results from traces that carry them.
+  const a11yScans = cases.filter((c) => c.a11y).map((c) => c.a11y!);
+  if (a11yScans.length > 0) {
+    input.a11y_scans = a11yScans;
+  }
 
   if (infraErrors.length > 0) {
     input.infrastructure_errors = infraErrors;
@@ -810,8 +1125,9 @@ function writeExecutionReports(
   infraErrors: string[] = [],
   heal?: AutoHealStats,
   junitPath?: string,
+  extra: { browser?: string; browserRuns?: BrowserRun[] } = {},
 ): void {
-  const input = buildReportInput(manifest, runId, outDir, startedAt, overallStatus, counts, preflightResult, blockedReasons, traces, infraErrors, heal);
+  const input = buildReportInput(manifest, runId, outDir, startedAt, overallStatus, counts, preflightResult, blockedReasons, traces, infraErrors, heal, extra);
   const { json, html, report } = generateReports(outDir, input, REPO_ROOT);
   console.log(`reports: ${normPath(relative(REPO_ROOT, json))}`);
   console.log(`reports: ${normPath(relative(REPO_ROOT, html))}`);
@@ -819,6 +1135,171 @@ function writeExecutionReports(
     const junit = writeJUnitXml(junitPath, report);
     console.log(`reports: ${normPath(relative(REPO_ROOT, junit))}`);
   }
+}
+
+// -- M-08 visual comparison --------------------------------------------------//
+
+/**
+ * Runs visual comparison for traces that have screenshot evidence.
+ *
+ * For each trace with a .png evidence file:
+ *   - If --create-baseline: creates a baseline from the capture (if none exists).
+ *   - If --visual-baseline: compares the capture against the approved baseline
+ *     for the same Test Case, browser, viewport and device scale factor.
+ *
+ * Results are attached to each trace as `visual` (ReportCaseVisual) and
+ * collected into a flat list for the consolidated report.
+ *
+ * Never auto-approves or auto-updates baselines: a missing baseline yields
+ * status NO_BASELINE, not MATCH.
+ */
+async function runVisualComparison(
+  traces: Record<string, unknown>[],
+  manifest: Manifest,
+  outDir: string,
+  runId: string,
+  args: RunnerArgs,
+): Promise<{ visualComparisons: ReportCaseVisual[] }> {
+  if (!args.visualBaseline && !args.createBaseline) {
+    return { visualComparisons: [] };
+  }
+
+  const threshold = args.visualThreshold ?? 5;
+  const suiteId = manifest.suite_id;
+  const visualComparisons: ReportCaseVisual[] = [];
+
+  for (const trace of traces) {
+    const tcId = String(trace.test_case_id ?? '');
+    const browser = typeof trace.browser === 'string' ? trace.browser : undefined;
+    if (!browser) continue;
+
+    const evidence = (trace.evidence as string[]) ?? [];
+    const screenshot = evidence.find((e) => e.toLowerCase().endsWith('.png'));
+    if (!screenshot) continue;
+
+    const info = BROWSER_INFO[browser as BrowserId];
+    const viewport = info.viewport;
+    const dpr = info.deviceScaleFactor;
+
+    // Resolve baseline path.
+    const listing = baselineExists(suiteId, tcId, browser, viewport, dpr);
+
+    // --create-baseline: create from current capture if none exists.
+    if (args.createBaseline) {
+      if (!listing.exists) {
+        try {
+          createBaseline(
+            suiteId, tcId, browser, viewport, dpr,
+            resolve(REPO_ROOT, screenshot),
+            'sistema',
+          );
+          console.log(`[M-08] baseline creada: ${suiteId}/${tcId} (${browser}, ${viewport.width}x${viewport.height}@${dpr})`);
+        } catch (e) {
+          console.error(`[M-08] no se pudo crear baseline para ${tcId}: ${(e as Error).message}`);
+        }
+      }
+      // Record that a baseline now exists (or already existed).
+      visualComparisons.push({
+        test_case_id: tcId,
+        browser,
+        baseline_exists: true,
+        baseline_approved: listing.approved,
+        comparison: null,
+      });
+      continue;
+    }
+
+    // --visual-baseline: compare against baseline.
+    if (!args.visualBaseline) continue;
+
+    if (!listing.exists) {
+      visualComparisons.push({
+        test_case_id: tcId,
+        browser,
+        baseline_exists: false,
+        baseline_approved: false,
+        comparison: null,
+      });
+      (trace as Record<string, unknown>).visual = visualComparisons[visualComparisons.length - 1];
+      continue;
+    }
+
+    // Compare current capture against baseline.
+    const diffOutputPath = join(outDir, 'visual-diff', `${tcId}_${browser}.png`);
+    try {
+      const result = await compareAgainstBaseline(
+        listing.baselinePath!,
+        resolve(REPO_ROOT, screenshot),
+        diffOutputPath,
+        {
+          test_case_id: tcId,
+          browser,
+          viewport,
+          device_scale_factor: dpr,
+          threshold,
+          generateDiff: true,
+          baselineMeta: listing.meta ?? undefined,
+        },
+      );
+
+      const visual: ReportCaseVisual = {
+        test_case_id: tcId,
+        browser,
+        baseline_exists: true,
+        baseline_approved: result.baseline?.approved ?? false,
+        comparison: {
+          baseline_path: result.baselinePath,
+          current_path: result.currentPath,
+          diff_path: result.diffPath,
+          status: result.status,
+          metrics: result.metrics ? {
+            total_pixels: result.metrics.totalPixels,
+            different_pixels: result.metrics.differentPixels,
+            diff_percentage: result.metrics.diffPercentage,
+            max_channel_diff: result.metrics.maxChannelDiff,
+            mean_channel_diff: result.metrics.meanChannelDiff,
+            diff_bounds: result.metrics.diffBounds ? {
+              min_x: result.metrics.diffBounds.minX,
+              min_y: result.metrics.diffBounds.minY,
+              max_x: result.metrics.diffBounds.maxX,
+              max_y: result.metrics.diffBounds.maxY,
+            } : null,
+          } : null,
+          threshold: result.threshold,
+          baseline: result.baseline ? {
+            test_case_id: result.baseline.test_case_id,
+            browser: result.baseline.browser,
+            viewport: result.baseline.viewport,
+            device_scale_factor: result.baseline.device_scale_factor,
+            approved: result.baseline.approved,
+            approved_at: result.baseline.approved_at,
+            approved_by: result.baseline.approved_by,
+          } : null,
+          current: result.current,
+          error: result.error,
+        },
+      };
+      visualComparisons.push(visual);
+      (trace as Record<string, unknown>).visual = visual;
+
+      const statusLabel = result.status === 'MATCH' ? 'MATCH' :
+        result.status === 'DIFF' ? `DIFF (${result.metrics?.diffPercentage.toFixed(2)}% > ${threshold}%)` :
+        result.status === 'DIMENSION_MISMATCH' ? 'DIMENSION_MISMATCH' :
+        result.status === 'INVALID_IMAGE' ? 'INVALID_IMAGE' : 'NO_BASELINE';
+      console.log(`[M-08] ${tcId} (${browser}): ${statusLabel}`);
+    } catch (e) {
+      console.error(`[M-08] error comparando ${tcId} (${browser}): ${(e as Error).message}`);
+      visualComparisons.push({
+        test_case_id: tcId,
+        browser,
+        baseline_exists: true,
+        baseline_approved: listing.approved,
+        comparison: null,
+      });
+    }
+  }
+
+  return { visualComparisons };
 }
 
 // -- M-05 auto-healing enrichment ----------------------------------------------//
@@ -1036,6 +1517,383 @@ async function validateArtifactM01(
   return { ok: false, detail: (res.stdout || res.stderr || '').trim() };
 }
 
+// -- M-07 browser matrix -----------------------------------------------------//
+
+interface BrowserExecution {
+  browser: BrowserId;
+  runId: string;
+  outDir: string;
+  startedAt: string;
+  endedAt: string;
+  traces: Record<string, unknown>[];
+  counts: { selected: number; passed: number; failed: number; errors: number; skipped: number; blocked: number };
+  status: ReportStatus;
+  infraErrors: string[];
+  healStats: AutoHealStats;
+  evidenceFiles: number;
+  playwrightExitCode: number | null;
+}
+
+function repoRel(absolute: string): string {
+  return normPath(relative(REPO_ROOT, absolute));
+}
+
+function captureConfig(browser: BrowserId): BrowserRun['capture'] {
+  const info = BROWSER_INFO[browser];
+  return {
+    screenshot: MATRIX_SCREENSHOT,
+    trace: 'retain-on-failure',
+    video: 'retain-on-failure',
+    device: info.device,
+    viewport: info.viewport,
+    device_scale_factor: info.deviceScaleFactor,
+  };
+}
+
+function browserStatus(infraErrors: string[], counts: { failed: number; skipped: number }): ReportStatus {
+  if (infraErrors.length > 0 || counts.failed > 0) return 'FAIL';
+  if (counts.skipped > 0) return 'PARTIAL';
+  return 'PASS';
+}
+
+function evidenceCount(traces: Record<string, unknown>[]): number {
+  return traces.reduce((n, t) => n + ((t.evidence as string[] | undefined)?.length ?? 0), 0);
+}
+
+/**
+ * Runs the selected Test Cases in one browser, inside its own output directory.
+ *
+ * Isolation guarantees: results.raw.json, Playwright output, evidence, traces,
+ * auto-healing record and store live under `<out>/browsers/<browser>/`, so two
+ * engines can never overwrite each other. An infrastructure error of one
+ * browser is recorded in its own report and does not abort the other engines;
+ * the consolidated result will never be PASS in that case.
+ */
+async function runBrowserExecution(
+  manifest: Manifest,
+  selected: TcDef[],
+  browser: BrowserId,
+  browserOut: string,
+  browserRunId: string,
+  targetUrl: string,
+  python: string,
+  healMode: string,
+  healStore: string,
+  visualBaseline?: boolean,
+  visualThreshold?: number,
+  createBaseline?: boolean,
+): Promise<BrowserExecution> {
+  const startedAt = new Date().toISOString();
+  mkdirSync(join(browserOut, 'evidence'), { recursive: true });
+
+  let traces: Record<string, unknown>[] = [];
+  let counts = { selected: selected.length, passed: 0, failed: 0, errors: 0, skipped: 0, blocked: 0 };
+  let infraErrors: string[] = [];
+  let healStats: AutoHealStats = { mode: healMode, attempts: 0, recoveries_used: 0, reused: 0, duplicate_prevented: 0 };
+  let playwrightExitCode: number | null = null;
+  let raw: RawReport | undefined;
+
+  try {
+    const specFiles = selected.map((tc) => resolve(REPO_ROOT, tc.spec));
+    playwrightExitCode = await runPlaywright(
+      specFiles,
+      browserOut,
+      targetUrl,
+      { mode: healMode, store: healStore, runId: browserRunId, app: manifest.app, suiteId: manifest.suite_id },
+      selected.map((tc) => tc.test_name),
+      browser,
+      MATRIX_SCREENSHOT,
+    );
+    raw = readRawReport(browserOut);
+    const mapped = mapTests(manifest, selected, raw, browserOut, browserRunId, browser);
+    if (mapped.unmatched > 0) {
+      console.warn(`[${browser}] warning: ${mapped.unmatched} raw test(s) not registered in the suite manifest (ignored)`);
+    }
+    traces = mapped.traces;
+    healStats = enrichAutoHealing(browserOut, manifest, selected, traces);
+    if (healStats.mode === 'HIGH_CONFIDENCE') {
+      enrichStore(healStore, selected);
+    }
+    counts = {
+      selected: selected.length,
+      passed: mapped.passed,
+      failed: mapped.failed,
+      errors: 0,
+      skipped: mapped.skipped,
+      blocked: 0,
+    };
+    // Same authoritative rule as the legacy path: a non-zero Playwright exit
+    // unexplained by a mapped FAIL/SKIPPED is an infrastructure error, never a
+    // success. It is scoped to this browser.
+    if (playwrightExitCode !== 0 && mapped.failed + mapped.skipped === 0) {
+      infraErrors.push(playwrightFailureMessage(playwrightExitCode, raw));
+    }
+
+    // M-08: Visual comparison against approved baselines for this browser.
+    if (visualBaseline || createBaseline) {
+      const visualResult = await runVisualComparison(
+        traces, manifest, browserOut, browserRunId,
+        { ...(visualBaseline !== undefined ? { visualBaseline } : {}),
+          ...(visualThreshold !== undefined ? { visualThreshold } : {}),
+          ...(createBaseline !== undefined ? { createBaseline } : {}) } as RunnerArgs,
+      );
+      if (visualResult.visualComparisons.length > 0) {
+        console.log(`[${browser}] visual comparison: ${visualResult.visualComparisons.length} caso(s) evaluado(s)`);
+      }
+    }
+  } catch (e) {
+    const cause = e instanceof Error ? e.message : String(e);
+    const globalError = firstGlobalError(raw);
+    const message = globalError && !cause.includes(globalError)
+      ? `${cause} (Playwright: ${globalError})`
+      : cause;
+    infraErrors.push(message);
+    counts = { selected: selected.length, passed: 0, failed: 0, errors: 0, skipped: 0, blocked: 0 };
+    traces = [];
+    console.error(`[${browser}] infrastructure error: ${message}`);
+  }
+
+  const endedAt = new Date().toISOString();
+  const status = browserStatus(infraErrors, counts);
+  const evidenceFiles = evidenceCount(traces);
+
+  writeFileSync(
+    join(browserOut, 'execution_trace.json'),
+    JSON.stringify(traceWrapper(manifest, browserRunId, traces), null, 2),
+    'utf8',
+  );
+  writeSummary(browserOut, manifest, browserRunId, {
+    selected: counts.selected,
+    passed: counts.passed,
+    failed: counts.failed,
+    errors: counts.errors,
+    skipped: counts.skipped,
+    blocked: counts.blocked,
+    preflight: 'READY',
+    evidence: evidenceFiles,
+    ...(playwrightExitCode !== null ? { playwright_exit_code: playwrightExitCode } : {}),
+    infrastructure_errors: infraErrors.length,
+  }, healStats, browser);
+  writeExecutionReports(
+    browserOut, manifest, browserRunId, startedAt, status, counts, 'READY', [], traces, infraErrors, healStats, undefined, { browser },
+  );
+
+  return {
+    browser, runId: browserRunId, outDir: browserOut, startedAt, endedAt, traces, counts, status,
+    infraErrors, healStats, evidenceFiles, playwrightExitCode,
+  };
+}
+
+function attachDataVerifications(
+  manifest: Manifest,
+  traces: Record<string, unknown>[],
+  results: DataVerificationTrace[],
+): void {
+  for (const trace of traces) {
+    const tcId = String(trace.test_case_id);
+    const related = results.filter((v) => {
+      const req = manifest.data_verifications?.find((r) => r.verification_id === v.verification_id);
+      if (req?.test_case_id) return req.test_case_id === tcId;
+      return v.description.includes(tcId) || v.verification_id.includes(tcId);
+    });
+    if (related.length > 0) {
+      (trace as Record<string, unknown>).data_verifications = related;
+    }
+  }
+}
+
+async function ensureDataVerificationContract(outDir: string, python: string): Promise<void> {
+  const dvPath = join(outDir, 'data_verification.json');
+  if (!existsSync(dvPath)) return;
+  const check = await validateArtifactM01(dvPath, 'data-verification', python);
+  if (!check.ok) {
+    console.error('data_verification.json failed M-01 validation against the data-verification contract');
+    if (check.detail) console.error(check.detail);
+    fail('data_verification.json does not conform to the data-verification contract', EXIT_USAGE);
+  }
+}
+
+function aggregateHealStats(mode: string, executions: BrowserExecution[]): AutoHealStats {
+  return {
+    mode,
+    attempts: executions.reduce((n, e) => n + e.healStats.attempts, 0),
+    recoveries_used: executions.reduce((n, e) => n + e.healStats.recoveries_used, 0),
+    reused: executions.reduce((n, e) => n + e.healStats.reused, 0),
+    duplicate_prevented: executions.reduce((n, e) => n + e.healStats.duplicate_prevented, 0),
+  };
+}
+
+/**
+ * Writes the consolidated artifacts of a matrix blocked by pre-flight. Nothing
+ * is executed: every requested browser is recorded as BLOCKED with the causes,
+ * the consolidated report is BLOCKED and the exit code is 3.
+ */
+function writeMatrixBlocked(
+  outDir: string,
+  manifest: Manifest,
+  runId: string,
+  startedAt: string,
+  selected: TcDef[],
+  plan: BrowserPlan,
+  preflightResult: string,
+  causes: string[],
+  junitPath?: string,
+): void {
+  const traces: Record<string, unknown>[] = [];
+  const browserRuns: BrowserRun[] = plan.browsers.map((browser) => {
+    const browserRunId = `${runId}-${browser}`;
+    const browserTraces = selected.map((tc) => blockedTrace(manifest, browserRunId, tc, causes, browser));
+    traces.push(...browserTraces);
+    return {
+      browser,
+      engine: BROWSER_INFO[browser].engine,
+      run_id: browserRunId,
+      status: 'BLOCKED' as const,
+      summary: {
+        selected: selected.length, executed: 0, passed: 0, failed: 0, errors: 0,
+        blocked: selected.length, skipped: 0, omitted: 0,
+      },
+      duration_ms: 0,
+      capture: captureConfig(browser),
+      cases: browserTraces.map((t) => caseFromTrace(t, outDir)).map((c) => ({ ...c, browser })),
+    };
+  });
+
+  writeFileSync(join(outDir, 'execution_trace.json'), JSON.stringify(traceWrapper(manifest, runId, traces), null, 2), 'utf8');
+  writeSummary(outDir, manifest, runId, {
+    selected: plan.browsers.length * selected.length,
+    passed: 0,
+    failed: 0,
+    errors: 0,
+    skipped: 0,
+    blocked: plan.browsers.length * selected.length,
+    preflight: preflightResult,
+    evidence: 0,
+  });
+  writeExecutionReports(outDir, manifest, runId, startedAt, 'BLOCKED', {
+    selected: plan.browsers.length * selected.length,
+    passed: 0,
+    failed: 0,
+    errors: 0,
+    skipped: 0,
+    blocked: plan.browsers.length * selected.length,
+  }, preflightResult, causes, traces, [], undefined, junitPath, { browserRuns });
+}
+
+interface MatrixContext {
+  manifest: Manifest;
+  selected: TcDef[];
+  args: RunnerArgs;
+  plan: BrowserPlan;
+  runId: string;
+  outDir: string;
+  junitPath?: string;
+  healMode: string;
+  /** Explicit/declared store base shared across runs; undefined means per-run. */
+  sharedStore?: string;
+  targetUrl: string;
+  startedAt: string;
+  python: string;
+}
+
+/**
+ * Executes the browser matrix: one Playwright process per browser inside its own
+ * output directory, then a consolidated report. M-06 data verifications are
+ * browser-independent SQLite reads, so they run exactly once per session and
+ * are attached to the consolidated trace only (never duplicated per browser).
+ */
+async function executeMatrix(ctx: MatrixContext): Promise<number> {
+  const { manifest, selected, plan, runId, outDir, junitPath, healMode, sharedStore } = ctx;
+  const executions: BrowserExecution[] = [];
+
+  for (const browser of plan.browsers) {
+    const browserOut = join(outDir, 'browsers', browser);
+    const browserRunId = `${runId}-${browser}`;
+    const healStore = sharedStore
+      ? browserStorePath(sharedStore, browser)
+      : join(browserOut, 'autoheal_store.json');
+    console.log(`browser ${browser}: ${BROWSER_INFO[browser].engine} -> ${repoRel(browserOut)}`);
+    const execution = await runBrowserExecution(
+      manifest, selected, browser, browserOut, browserRunId, ctx.targetUrl, ctx.python, healMode, healStore,
+      ctx.args.visualBaseline, ctx.args.visualThreshold, ctx.args.createBaseline,
+    );
+    executions.push(execution);
+    console.log(`[${browser}] ${execution.status}: ${execution.counts.passed} PASS / ${execution.counts.failed} FAIL / ${execution.counts.skipped} SKIPPED` +
+      (execution.infraErrors.length > 0 ? ` / ${execution.infraErrors.length} infrastructure error(s)` : ''));
+  }
+
+  // M-06: run once per session; attach to the consolidated trace only.
+  const dataVerifications = runDataVerifications(manifest, outDir, runId);
+  if (dataVerifications.results.length > 0) {
+    await ensureDataVerificationContract(outDir, ctx.python);
+  }
+  const consolidatedTraces = executions.flatMap((e) => e.traces.map((t) => ({ ...t })));
+  attachDataVerifications(manifest, consolidatedTraces, dataVerifications.results);
+  writeFileSync(join(outDir, 'execution_trace.json'), JSON.stringify(traceWrapper(manifest, runId, consolidatedTraces), null, 2), 'utf8');
+
+  const infraErrors = executions.flatMap((e) => e.infraErrors.map((m) => `[${e.browser}] ${m}`));
+  const counts = {
+    selected: plan.browsers.length * selected.length,
+    passed: executions.reduce((n, e) => n + e.counts.passed, 0),
+    failed: executions.reduce((n, e) => n + e.counts.failed, 0) + dataVerifications.failed,
+    errors: dataVerifications.errors,
+    skipped: executions.reduce((n, e) => n + e.counts.skipped, 0),
+    blocked: executions.reduce((n, e) => n + e.counts.blocked, 0),
+  };
+  const hardFailure = counts.failed > 0 || counts.errors > 0 || infraErrors.length > 0;
+  const partial = executions.some((e) => e.status === 'PARTIAL') || counts.skipped > 0;
+  const overall: ReportStatus = hardFailure ? 'FAIL' : partial ? 'PARTIAL' : 'PASS';
+
+  const healStats = aggregateHealStats(healMode, executions);
+  const browserRuns: BrowserRun[] = executions.map((e) => ({
+    browser: e.browser,
+    engine: BROWSER_INFO[e.browser].engine,
+    run_id: e.runId,
+    status: e.status,
+    summary: {
+      selected: e.counts.selected,
+      executed: e.counts.passed + e.counts.failed + e.counts.errors,
+      passed: e.counts.passed,
+      failed: e.counts.failed,
+      errors: e.counts.errors,
+      blocked: e.counts.blocked,
+      skipped: e.counts.skipped,
+      omitted: Math.max(0, e.counts.selected - e.counts.passed - e.counts.failed - e.counts.errors - e.counts.skipped - e.counts.blocked),
+    },
+    duration_ms: Math.max(0, new Date(e.endedAt).getTime() - new Date(e.startedAt).getTime()),
+    capture: captureConfig(e.browser),
+    cases: e.traces.map((t) => caseFromTrace(t, e.outDir)),
+    report_json: repoRel(join(e.outDir, 'report.json')),
+    report_html: repoRel(join(e.outDir, 'report.html')),
+    execution_trace: repoRel(join(e.outDir, 'execution_trace.json')),
+    summary_json: repoRel(join(e.outDir, 'summary.json')),
+    evidence_dir: repoRel(join(e.outDir, 'evidence')),
+    ...(e.infraErrors.length > 0 ? { infrastructure_errors: e.infraErrors } : {}),
+  }));
+
+  writeSummary(outDir, manifest, runId, {
+    selected: counts.selected,
+    passed: counts.passed,
+    failed: counts.failed,
+    errors: counts.errors,
+    skipped: counts.skipped,
+    blocked: counts.blocked,
+    preflight: 'READY',
+    evidence: executions.reduce((n, e) => n + e.evidenceFiles, 0),
+    infrastructure_errors: infraErrors.length,
+  }, healStats);
+  writeExecutionReports(
+    outDir, manifest, runId, ctx.startedAt, overall, counts, 'READY', [], consolidatedTraces,
+    infraErrors, healStats, junitPath, { browserRuns },
+  );
+
+  console.log(`matrix ${runId}: ${overall} — ${counts.passed} PASS / ${counts.failed} FAIL / ${counts.skipped} SKIPPED across ${plan.browsers.length} browser(s)`);
+  if (dataVerifications.results.length > 0) {
+    console.log(`data verifications: ${dataVerifications.passed} PASS / ${dataVerifications.failed} FAIL / ${dataVerifications.errors} ERROR (session-level, executed once)`);
+  }
+  return overall === 'PASS' ? EXIT_OK : EXIT_FAILURES;
+}
+
 // -- main --------------------------------------------------------------------//
 
 async function main(): Promise<number> {
@@ -1044,13 +1902,45 @@ async function main(): Promise<number> {
     printUsage();
     return EXIT_OK;
   }
+
+  // M-10: Load global context and project context (if --project specified).
+  // Project context provides isolated baselines, stores, evidence and reports.
+  const globalContext = loadGlobalContext();
+  let projectContext: ProjectContextType | null = null;
+  let projectId: string | null = null;
+
+  if (args.project) {
+    projectId = args.project;
+    if (!projectExists(projectId)) {
+      console.warn(`Proyecto no encontrado: ${projectId}. Creando nuevo contexto.`);
+      // Auto-create project context on first use
+      createProject(projectId, projectId, `Proyecto creado automáticamente en ejecución`, 'sistema');
+      registerProject(projectId, projectId, relative(REPO_ROOT, projectContextPath(projectId)));
+    }
+    projectContext = getProjectContext(projectId)!;
+    setActiveProject(projectId);
+    console.log(`Contexto de proyecto activo: ${projectId} (${projectContext.name})`);
+  } else if (hasActiveProject()) {
+    // Use previously active project if no --project specified but one is active
+    const activeId = getActiveProjectId();
+    if (activeId) {
+      projectId = activeId;
+      projectContext = getProjectContext(projectId)!;
+      console.log(`Contexto de proyecto activo (previo): ${projectId} (${projectContext.name})`);
+    }
+  }
+
   const manifest = loadManifest(args);
   const selected = selectTestCases(manifest, args.tc);
+  const browserPlan = resolveBrowserPlan(manifest, args);
   const runId = makeRunId();
   // Default out lives OUTSIDE qa/ on purpose: the M-01 bundle (`--bundle qa`)
   // must keep discovering only the curated business artifacts. Run
   // dirs are validated individually with `--bundle <out>`.
-  const outDir = resolve(args.out ?? join(REPO_ROOT, 'automation', '.runs', manifest.suite_id, runId));
+  const projectOutDir = projectContext && projectId
+    ? resolve(projectContextPath(projectId), 'reports', runId)
+    : resolve(args.out ?? join(REPO_ROOT, 'automation', '.runs', manifest.suite_id, runId));
+  const outDir = projectOutDir;
   // M-02 adapter: JUnit XML is opt-in (`--junit [path]`) and derives from the
   // same ExecutionReport as report.json/report.html. No flag -> no new file.
   const junitPath = args.junit ? resolve(args.junitPath ?? join(outDir, 'junit.xml')) : undefined;
@@ -1060,9 +1950,11 @@ async function main(): Promise<number> {
   const ahNeed = manifest.requirements.need.auto_healing as Record<string, unknown> | undefined;
   const healMode = String(ahNeed?.mode ?? 'OFF');
   const declaredStore = typeof ahNeed?.store === 'string' ? (ahNeed.store as string) : '';
-  const healStore = resolve(
-    args.autohealStore ?? (declaredStore ? resolve(REPO_ROOT, declaredStore) : join(outDir, 'autoheal_store.json')),
-  );
+  // M-07: a store shared across runs must never be shared across engines. The
+  // matrix namespaces the explicit base per browser; without an explicit base
+  // each browser gets its own store inside its isolated output directory.
+  const sharedStore = args.autohealStore ?? (declaredStore ? resolve(REPO_ROOT, declaredStore) : undefined);
+  const healStore = resolve(sharedStore ?? join(outDir, 'autoheal_store.json'));
   mkdirSync(join(outDir, 'evidence'), { recursive: true });
   for (const tc of selected) {
     const spec = resolve(REPO_ROOT, tc.spec);
@@ -1084,13 +1976,28 @@ async function main(): Promise<number> {
     if (args.noPreflight) {
       console.log('pre-flight: SKIPPED (--no-preflight, debug only)');
     } else {
-      const record = await runPreflight(manifest, join(outDir, 'evidence'), outDir, args.python);
+      const record = await runPreflight(
+        manifest,
+        join(outDir, 'evidence'),
+        outDir,
+        args.python,
+        browserPlan.matrix ? browserPlan.browsers : undefined,
+      );
       preflightResult = record.result ?? '?';
       console.log(`pre-flight: ${preflightResult}`);
       if (preflightResult !== 'READY') {
         const causes = Array.isArray(record.blocked_reasons) ? record.blocked_reasons : [];
         console.error('pre-flight BLOCKED (automation NOT started):');
         for (const c of causes) console.error(`  - ${c}`);
+        if (browserPlan.matrix) {
+          // M-07: a missing browser blocks the whole matrix. Nothing runs, no
+          // partial success is reported, and every requested browser is recorded.
+          writeMatrixBlocked(
+            outDir, manifest, runId, startedAt, selected, browserPlan, preflightResult,
+            causes.map((c) => String(c)), junitPath,
+          );
+          return EXIT_PREFLIGHT_BLOCKED;
+        }
         const traces = selected.map((tc) => blockedTrace(manifest, runId, tc, causes));
         writeFileSync(join(outDir, 'execution_trace.json'), JSON.stringify(traceWrapper(manifest, runId, traces), null, 2), 'utf8');
         writeSummary(outDir, manifest, runId, {
@@ -1102,6 +2009,23 @@ async function main(): Promise<number> {
         }, preflightResult, causes.map((c) => String(c)), traces, [], undefined, junitPath);
         return EXIT_PREFLIGHT_BLOCKED;
       }
+    }
+
+    if (browserPlan.matrix) {
+      return await executeMatrix({
+        manifest,
+        selected,
+        args,
+        plan: browserPlan,
+        runId,
+        outDir,
+        junitPath,
+        healMode,
+        sharedStore,
+        targetUrl,
+        startedAt,
+        python: args.python,
+      });
     }
 
     const specFiles = selected.map((tc) => resolve(REPO_ROOT, tc.spec));
@@ -1119,6 +2043,12 @@ async function main(): Promise<number> {
     // or write it, so enrichStore() is never invoked for them.
     if (healStats.mode === 'HIGH_CONFIDENCE') {
       enrichStore(healStore, selected);
+    }
+
+    // M-08: Visual comparison against approved baselines (only when requested).
+    const visualResult = await runVisualComparison(traces, manifest, outDir, runId, args);
+    if (visualResult.visualComparisons.length > 0) {
+      console.log(`visual comparison: ${visualResult.visualComparisons.length} caso(s) evaluado(s)`);
     }
 
     // M-06: Execute data verifications declared in the manifest

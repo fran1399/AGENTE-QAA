@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M31 API Error",
+  "description": "Error normalizado. No expone stack traces ni secretos.",
+  "type": "object",
+  "properties": {
+    "api_version": { "const": "v1" },
+    "request_id": { "type": "string", "minLength": 1 },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": { "enum": ["VALIDATION_ERROR", "UNAUTHENTICATED", "FORBIDDEN", "NOT_FOUND", "CONFLICT", "RATE_LIMITED", "DEPENDENCY_NOT_CONFIGURED", "INTERNAL_ERROR"] },
+        "message": { "type": "string", "minLength": 1 },
+        "details": {},
+        "retryable": { "type": "boolean" }
+      },
+      "required": ["code", "message", "retryable"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["api_version", "request_id", "error"],
+  "additionalProperties": false
+}

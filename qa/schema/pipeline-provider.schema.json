@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M30 Pipeline Provider",
+  "description": "Descriptor de proveedor CI/CD. Declara capacidades y readiness; nunca declara una integracion remota como verificada sin evidencia.",
+  "type": "object",
+  "properties": {
+    "provider_id": { "enum": ["github", "gitlab", "local"] },
+    "display_name": { "type": "string", "minLength": 1 },
+    "readiness": { "enum": ["READY_LOCAL", "CONFIGURED", "PREPARED", "BLOCKED", "VERIFIED_REMOTE"] },
+    "verified_remote": { "type": "boolean" },
+    "supported_events": {
+      "type": "array",
+      "items": { "enum": ["PUSH", "PULL_REQUEST", "BRANCH_UPDATE", "FILES_CHANGED", "PIPELINE_STARTED", "PIPELINE_COMPLETED", "REGRESSION_REQUEST", "SMOKE_REQUEST", "SCHEDULE"] }
+    },
+    "capabilities": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "credential_env_vars": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "required_config": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "notes": { "type": "string" }
+  },
+  "required": ["provider_id", "display_name", "readiness", "verified_remote", "supported_events", "capabilities", "credential_env_vars", "required_config"],
+  "additionalProperties": true
+}

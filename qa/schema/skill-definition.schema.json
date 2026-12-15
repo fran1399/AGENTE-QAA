@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Skill Definition",
+  "description": "Definición de una skill especializada: instrucciones y conocimientos especializados que utilizan los agentes. Una skill no implementa conexiones técnicas; define capacidades, requisitos y metadatos.",
+  "type": "object",
+  "properties": {
+    "skill_id": {
+      "type": "string",
+      "pattern": "^SKILL-[A-Za-z0-9._-]+$",
+      "description": "Identificador único de la skill"
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "domain": {
+      "type": "string",
+      "description": "Dominio de aplicación (jira-xray, figma, database, cloudwatch, gitlab, accessibility, visual-regression, etc.)"
+    },
+    "description": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "capability_id": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "requires_adapter": { "type": "boolean" },
+          "adapter_type": { "type": "string" },
+          "requires_mcp": { "type": "boolean" },
+          "mcp_server": { "type": "string" },
+          "read_only": { "type": "boolean" },
+          "human_approval_required": { "type": "boolean", "description": "Si true, cualquier operación de modificación externa requiere aprobación humana explícita" }
+        },
+        "required": ["capability_id", "title", "description"]
+      },
+      "description": "Capacidades que proporciona esta skill"
+    },
+    "compatible_adapters": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Tipos de adaptadores con los que esta skill puede operar"
+    },
+    "compatible_mcp_servers": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Servidores MCP con los que esta skill puede interactuar"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "IDs de otras skills de las que depende esta skill"
+    },
+    "created_at": { "type": "string" },
+    "updated_at": { "type": "string" },
+    "active": { "type": "boolean" }
+  },
+  "required": ["skill_id", "name", "domain", "description", "version", "capabilities"],
+  "additionalProperties": false
+}

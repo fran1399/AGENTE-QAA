@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M28 Automation Validation",
+  "description": "M-28 automation validation result (summary contract). Canonical source: automation/automation/m28-contracts.ts.",
+  "type": "object",
+  "properties": {
+    "validation_id": { "type": "string", "minLength": 1 },
+    "automation_id": { "type": "string", "minLength": 1 },
+    "project_id": { "type": "string", "minLength": 1 },
+    "version": { "type": "integer", "minimum": 1 },
+    "state": { "enum": ["VALIDATING", "VALIDATED", "REJECTED"] }
+  },
+  "required": ["validation_id", "automation_id", "project_id", "version", "state"],
+  "additionalProperties": true
+}

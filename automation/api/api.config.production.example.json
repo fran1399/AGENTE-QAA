@@ -1,0 +1,41 @@
+{
+  "_comment": "Ejemplo M-43 para produccion detras de un proxy TLS (ver docs/M43-DEPLOYMENT.md y docs/M43-REVERSE-PROXY.example.conf). SIN SECRETOS: reemplazar cada SHA-256 con `node automation/.dist/api/cli.js --hash-token <token>` y ajustar rutas absolutas del entorno. La master key del vault va por la variable de entorno QAA_INTEGRATION_MASTER_KEY, nunca en este archivo.",
+  "host": "127.0.0.1",
+  "port": 3000,
+  "api_version": "v1",
+  "repo_root": ".",
+  "root_dir": "automation/.api",
+  "projects": [
+    {
+      "project_id": "PROJ-PROD-QAA",
+      "name": "QANTERA Production",
+      "repository": "local/qantera-prod",
+      "data_root": "automation/.api/projects/PROJ-PROD-QAA",
+      "authorized_approvers": ["qa-lead"],
+      "integrations": []
+    }
+  ],
+  "auth": {
+    "keys": [
+      {
+        "key_id": "KEY-PROD-ADMIN-REPLACE",
+        "token_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "subject": "replace-with-admin-subject",
+        "roles": ["admin"],
+        "projects": ["PROJ-PROD-QAA"]
+      },
+      {
+        "key_id": "KEY-PROD-VIEWER-REPLACE",
+        "token_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "subject": "replace-with-viewer-subject",
+        "roles": ["viewer"],
+        "projects": ["PROJ-PROD-QAA"]
+      }
+    ]
+  },
+  "rate_limit": { "window_ms": 60000, "max_requests": 120 },
+  "max_body_bytes": 1048576,
+  "cors_allowed_origins": [],
+  "sse_poll_ms": 500,
+  "sse_heartbeat_ms": 15000
+}

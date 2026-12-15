@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M29 Observability Event",
+  "type": "object",
+  "properties": {
+    "event_id": { "type": "string", "minLength": 1 },
+    "event_type": { "type": "string", "minLength": 1 },
+    "timestamp": { "type": "string", "minLength": 1 },
+    "project_id": { "type": "string", "minLength": 1 },
+    "source": { "type": "string", "minLength": 1 },
+    "severity": { "enum": ["INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+    "status": { "type": "string" },
+    "mission_id": { "type": "string" },
+    "task_id": { "type": "string" },
+    "execution_id": { "type": "string" },
+    "agent_id": { "type": "string" },
+    "automation_id": { "type": "string" },
+    "correlation_id": { "type": "string" },
+    "trace_id": { "type": "string" },
+    "metadata": { "type": "object" }
+  },
+  "required": ["event_id", "event_type", "timestamp", "project_id", "source", "severity"],
+  "additionalProperties": true
+}

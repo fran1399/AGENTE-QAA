@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M30 Pipeline Result",
+  "description": "Resultado consolidado del pipeline con quality gate, tests, artefactos y evidencia. FAIL != APP_BUG.",
+  "type": "object",
+  "properties": {
+    "result_id": { "type": "string", "minLength": 1 },
+    "execution_id": { "type": "string", "minLength": 1 },
+    "event_id": { "type": "string", "minLength": 1 },
+    "project_id": { "type": "string", "minLength": 1 },
+    "provider": { "enum": ["github", "gitlab", "local"] },
+    "event_type": { "enum": ["PUSH", "PULL_REQUEST", "BRANCH_UPDATE", "FILES_CHANGED", "PIPELINE_STARTED", "PIPELINE_COMPLETED", "REGRESSION_REQUEST", "SMOKE_REQUEST", "SCHEDULE"] },
+    "policy_id": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["PASS", "FAIL", "BLOCKED", "ERROR", "INCONCLUSIVE", "REQUIRES_APPROVAL", "CANCELLED"] },
+    "exit_code": { "type": "integer", "minimum": 0, "maximum": 130 },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "selected": { "type": "integer", "minimum": 0 },
+        "executed": { "type": "integer", "minimum": 0 },
+        "passed": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "errors": { "type": "integer", "minimum": 0 },
+        "blocked": { "type": "integer", "minimum": 0 },
+        "inconclusive": { "type": "integer", "minimum": 0 },
+        "skipped": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["selected", "executed", "passed", "failed", "errors", "blocked", "inconclusive", "skipped"],
+      "additionalProperties": true
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "test_case_id": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["PASS", "FAIL", "BLOCKED", "ERROR", "SKIPPED"] },
+          "duration_ms": { "type": "number", "minimum": 0 },
+          "expected": { "type": "string" },
+          "observed": { "type": "string" },
+          "evidence": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "evidence_count": { "type": "integer", "minimum": 0 },
+          "inconclusive": { "type": "boolean" },
+          "failure_classification": { "enum": ["APP_BUG", "TEST_DATA", "TEST_INFRASTRUCTURE", "BLOCKED", "INSUFFICIENT_EVIDENCE"] },
+          "error_message": { "type": "string" },
+          "runner_artifacts": { "type": "object" }
+        },
+        "required": ["test_case_id", "status", "duration_ms", "expected", "observed", "evidence", "evidence_count", "inconclusive"],
+        "additionalProperties": true
+      }
+    },
+    "quality_gate": { "$ref": "quality-gate.schema.json" },
+    "artifacts": { "type": "array", "items": { "type": "object" } },
+    "evidence_paths": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "change_analysis": { "type": ["object", "null"] },
+    "mission_id": { "type": "string" },
+    "trace_id": { "type": "string" },
+    "trace_node_ids": { "type": "array", "items": { "type": "string" } },
+    "pull_request": { "type": ["object", "null"] },
+    "publication": { "type": ["object", "null"] },
+    "duplicate": { "type": "boolean" },
+    "duplicate_of": { "type": "string" },
+    "attempt": { "type": "integer", "minimum": 0 },
+    "requires_approval": { "type": "boolean" },
+    "approval_ids": { "type": "array", "items": { "type": "string" } },
+    "error": {
+      "type": "object",
+      "properties": {
+        "kind": { "enum": ["ORIGIN", "VALIDATION", "POLICY", "CONCURRENCY", "INFRASTRUCTURE", "RECOVERY", "CANCELLED"] },
+        "message": { "type": "string", "minLength": 1 },
+        "classification": { "enum": ["APP_BUG", "TEST_DATA", "TEST_INFRASTRUCTURE", "BLOCKED", "INSUFFICIENT_EVIDENCE"] }
+      },
+      "required": ["kind", "message", "classification"],
+      "additionalProperties": true
+    },
+    "recommendation": { "type": "string", "minLength": 1 },
+    "created_at": { "type": "string", "minLength": 1 }
+  },
+  "required": ["result_id", "execution_id", "event_id", "project_id", "provider", "event_type", "policy_id", "status", "exit_code", "summary", "tests", "quality_gate", "artifacts", "evidence_paths", "trace_node_ids", "duplicate", "attempt", "requires_approval", "approval_ids", "recommendation", "created_at"],
+  "additionalProperties": true
+}

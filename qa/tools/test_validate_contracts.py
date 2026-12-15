@@ -114,7 +114,7 @@ class ValidFixturesTest(unittest.TestCase):
     def test_registry_is_consistent(self):
         validator = vc.ContractValidator()
         contracts = validator.list_contracts()
-        self.assertEqual(len(contracts), 18)
+        self.assertEqual(len(contracts), 38)
         for name in contracts:
             cfg = validator.store.contracts[name]
             self.assertTrue(os.path.exists(os.path.join(vc.SCHEMA_DIR, cfg["schema"])))
@@ -146,6 +146,7 @@ class InvalidFixturesTest(unittest.TestCase):
         ("auto-heal-record", "auto_heal_recovered_without_selector.json", "required", "selector_used"),
         ("exploratory-finding", "exploratory_confirmed_without_evidence.json", "required", "evidence"),
         ("qa-report-model", "qa_report_model_fail_without_classification.json", "required", "results[0].classification"),
+        ("mission-record", "mission_completed_without_evidence.json", "minItems", "evidence"),
     ]
 
     def test_all_invalid_fixtures_fail_with_expected_reason(self):
@@ -275,6 +276,7 @@ class ExistingArtifactsTest(unittest.TestCase):
         ("qa/tools/fixtures/valid/risk_record.json", "risk-record", 1),
         ("qa/tools/fixtures/valid/bug_record_confirmed.json", "bug-record", 1),
         ("qa/tools/fixtures/valid/execution_trace.json", "execution-trace", 1),
+        ("qa/tools/fixtures/valid/mission_record.json", "mission-record", 1),
     ]
 
     def test_existing_artifacts_validate(self):
@@ -301,6 +303,213 @@ class ExistingArtifactsTest(unittest.TestCase):
     def test_report_model_hint_is_registered(self):
         hints = vc.ContractValidator().store.hints
         self.assertEqual(hints.get("report_model_id"), "qa-report-model")
+
+    def test_mission_hint_is_registered(self):
+        hints = vc.ContractValidator().store.hints
+        self.assertEqual(hints.get("mission_id"), "mission-record")
+
+
+class MissionRecordContractTest(unittest.TestCase):
+    """M-26: NO EVIDENCE = NO CONFIRMED RESULT is enforced by the schema."""
+
+    def test_completed_mission_requires_evidence(self):
+        validator = vc.ContractValidator()
+        result = validator.validate_artifact(
+            fixture("invalid", "mission_completed_without_evidence.json"), contract="mission-record"
+        )
+        self.assertFalse(result.valid)
+        fields = " ".join(f.field for f in result.errors)
+        self.assertIn("evidence", fields)
+
+    def test_valid_mission_record_is_accepted(self):
+        validator = vc.ContractValidator()
+        result = validator.validate_artifact(fixture("valid", "mission_record.json"), contract="mission-record")
+        self.assertTrue(result.valid, [f.to_dict() for f in result.errors])
+        self.assertEqual(result.record_count, 1)
+
+    def test_unknown_mission_status_is_rejected(self):
+        validator = vc.ContractValidator()
+        with open(fixture("valid", "mission_record.json"), encoding="utf-8") as fh:
+            record = json.load(fh)
+        record["status"] = "DONE"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "mission.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(record, fh)
+            result = validator.validate_artifact(path, contract="mission-record")
+        self.assertFalse(result.valid)
+
+
+class PipelineContractsTest(unittest.TestCase):
+    """M-30: CI/CD pipeline result and quality gate keep honest states."""
+
+    def pipeline_result(self):
+        return {
+            "result_id": "PRES-PEX-1",
+            "execution_id": "PEX-1",
+            "event_id": "EV-1",
+            "project_id": "PROJ-1",
+            "provider": "local",
+            "event_type": "PUSH",
+            "policy_id": "POLICY-1",
+            "status": "INCONCLUSIVE",
+            "exit_code": 4,
+            "summary": {
+                "selected": 1,
+                "executed": 1,
+                "passed": 0,
+                "failed": 0,
+                "errors": 0,
+                "blocked": 0,
+                "inconclusive": 1,
+                "skipped": 0,
+            },
+            "tests": [
+                {
+                    "test_case_id": "TC-1",
+                    "status": "BLOCKED",
+                    "duration_ms": 1,
+                    "expected": "resultado verificable",
+                    "observed": "sin evidencia suficiente",
+                    "evidence": [],
+                    "evidence_count": 0,
+                    "inconclusive": True,
+                    "failure_classification": "INSUFFICIENT_EVIDENCE",
+                }
+            ],
+            "quality_gate": {
+                "gate_id": "QG-1",
+                "name": "gate",
+                "required": True,
+                "max_failed": 0,
+                "max_errors": 0,
+                "max_blocked": 0,
+                "max_inconclusive": 0,
+                "min_passed": 1,
+                "require_evidence": True,
+                "require_runner_artifacts": False,
+                "fail_on_inconclusive": True,
+                "fail_on_blocked": True,
+                "status": "INCONCLUSIVE",
+                "reason": "sin evidencia",
+            },
+            "artifacts": [],
+            "evidence_paths": [],
+            "trace_node_ids": [],
+            "duplicate": False,
+            "attempt": 1,
+            "requires_approval": False,
+            "approval_ids": [],
+            "recommendation": "No se confirma PASS ni FAIL sin evidencia.",
+            "created_at": "2026-01-01T00:00:00.000Z",
+        }
+
+    def test_valid_pipeline_result_is_accepted(self):
+        findings = vc.ContractValidator().validate_record(
+            self.pipeline_result(), "pipeline-result", "<inline>"
+        )
+        self.assertEqual(findings, [])
+
+    def test_pipeline_result_requires_quality_gate(self):
+        record = self.pipeline_result()
+        record.pop("quality_gate")
+        findings = vc.ContractValidator().validate_record(record, "pipeline-result", "<inline>")
+        self.assertTrue(any(f.field == "quality_gate" for f in findings))
+
+    def test_quality_gate_rejects_unknown_status(self):
+        record = self.pipeline_result()
+        record["quality_gate"]["status"] = "GREEN"
+        findings = vc.ContractValidator().validate_record(record, "pipeline-result", "<inline>")
+        self.assertTrue(any(f.keyword == "enum" for f in findings))
+
+    def test_approval_pending_is_valid_but_not_approved(self):
+        approval = {
+            "approval_id": "PAP-1",
+            "execution_id": "PEX-1",
+            "project_id": "PROJ-1",
+            "action": "PUBLISH_PR_COMMENT",
+            "scope": "PEX-1:PUBLISH_PR_COMMENT",
+            "status": "PENDING",
+            "requested_by": "pipeline-service",
+            "approver": None,
+            "reason": "accion externa sensible",
+            "created_at": "2026-01-01T00:00:00.000Z",
+        }
+        findings = vc.ContractValidator().validate_record(approval, "pipeline-approval", "<inline>")
+        self.assertEqual(findings, [])
+        self.assertEqual(approval["status"], "PENDING")
+
+
+class ApiContractsTest(unittest.TestCase):
+    """M-31: envoltura versionada, errores normalizados y auditoria sin secretos."""
+
+    def audit_record(self):
+        return {
+            "audit_id": "AUD-1",
+            "timestamp": "2026-01-01T00:00:00.000Z",
+            "request_id": "REQ-1",
+            "subject": "qa-lead",
+            "key_id": "KEY-1",
+            "roles": ["lead"],
+            "method": "POST",
+            "path": "/api/v1/projects/P1/executions",
+            "project_id": "P1",
+            "operation": "executions.start",
+            "reason": "validar regresion",
+            "scope": "POST /api/v1/projects/P1/executions project=P1",
+            "risk": "HIGH",
+            "decision": "ALLOW",
+            "http_status": 201,
+            "result": "SUCCESS",
+            "approver": "qa-lead",
+            "approval_decision": "APPROVED",
+            "duration_ms": 10,
+        }
+
+    def test_valid_api_response(self):
+        findings = vc.ContractValidator().validate_record(
+            {"api_version": "v1", "request_id": "REQ-1", "data": {"project_id": "P1"}, "meta": {"pagination": {"limit": 1, "offset": 0, "total": 1, "has_more": False}}},
+            "api-response",
+            "<inline>",
+        )
+        self.assertEqual(findings, [])
+
+    def test_api_response_rejects_unknown_version(self):
+        findings = vc.ContractValidator().validate_record(
+            {"api_version": "v2", "request_id": "REQ-1", "data": {}},
+            "api-response",
+            "<inline>",
+        )
+        self.assertTrue(any(f.keyword == "const" for f in findings))
+
+    def test_valid_api_error(self):
+        findings = vc.ContractValidator().validate_record(
+            {"api_version": "v1", "request_id": "REQ-1", "error": {"code": "FORBIDDEN", "message": "Permiso insuficiente", "retryable": False}},
+            "api-error",
+            "<inline>",
+        )
+        self.assertEqual(findings, [])
+
+    def test_api_error_rejects_unknown_code(self):
+        findings = vc.ContractValidator().validate_record(
+            {"api_version": "v1", "request_id": "REQ-1", "error": {"code": "OK", "message": "x", "retryable": False}},
+            "api-error",
+            "<inline>",
+        )
+        self.assertTrue(any(f.keyword == "enum" for f in findings))
+
+    def test_valid_audit_record(self):
+        findings = vc.ContractValidator().validate_record(self.audit_record(), "api-audit-record", "<inline>")
+        self.assertEqual(findings, [])
+
+    def test_audit_record_requires_decision_and_risk(self):
+        record = self.audit_record()
+        record.pop("decision")
+        record.pop("risk")
+        findings = vc.ContractValidator().validate_record(record, "api-audit-record", "<inline>")
+        fields = " ".join(f.field for f in findings)
+        self.assertIn("decision", fields)
+        self.assertIn("risk", fields)
 
 
 class RunnerArtifactsDetectionTest(unittest.TestCase):
@@ -504,6 +713,80 @@ class CliTest(unittest.TestCase):
         self.assertTrue(payload["valid"])
         self.assertIn("summary", payload)
 
+
+
+class AutomationBundleSanitationTest(unittest.TestCase):
+    def test_discovery_excludes_generated_runtime_dirs(self):
+        validator = vc.ContractValidator()
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "manifests")
+            os.makedirs(src)
+            with open(os.path.join(src, "suite.json"), "w", encoding="utf-8") as fh:
+                json.dump({"suite_id": "S1", "test_cases": [{"test_case_id": "TC-1", "title": "t", "objective": "o", "expected_result": "e", "status": "NOT_EXECUTED", "severity": "MEDIUM", "priority": "P2", "confidence": "LOW", "confidence_rationale": "r"}]}, fh)
+            for d in [".artifacts", ".runs", ".projects", ".automation-intelligence", ".baselines", ".dist", "generated", ".pipeline"]:
+                pth = os.path.join(tmp, d)
+                os.makedirs(pth, exist_ok=True)
+                with open(os.path.join(pth, "bad.json"), "w", encoding="utf-8") as fh:
+                    json.dump({"test_case_id": "TC-BAD"}, fh)
+            found = validator._discover(tmp)
+            names = [os.path.basename(x) for x in found]
+            self.assertIn("suite.json", names)
+            self.assertNotIn("bad.json", names)
+
+    def test_migrated_source_manifests_validate(self):
+        validator = vc.ContractValidator()
+        manifests = [
+            "automation/manifests/SUITE-demo-qaa-api.json",
+            "automation/manifests/SUITE-demo-qaa-web.json",
+            "automation/manifests/SUITE-heal-demo-hc-fail.json",
+            "automation/manifests/SUITE-heal-demo-hc.json",
+            "automation/manifests/SUITE-heal-demo-observe.json",
+            "automation/manifests/SUITE-heal-demo-off.json",
+        ]
+        for rel in manifests:
+            with self.subTest(manifest=rel):
+                result = validator.validate_artifact(repo_relative(rel), contract="suite-manifest")
+                self.assertTrue(result.valid, [f.to_dict() for f in result.errors])
+
+    def test_suite_manifest_is_detected_as_suite_manifest(self):
+        validator = vc.ContractValidator()
+        path = repo_relative("automation/manifests/SUITE-demo-qaa-web.json")
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        self.assertEqual(vc.detect_contract(data, validator.store), "suite-manifest")
+
+    def test_test_case_suite_is_still_detected_as_test_case(self):
+        validator = vc.ContractValidator()
+        path = fixture("valid", "test_case.suite.json")
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        self.assertEqual(vc.detect_contract(data, validator.store), "test-case")
+
+    def test_suite_manifest_missing_definition_field_is_rejected(self):
+        validator = vc.ContractValidator()
+        path = repo_relative("automation/manifests/SUITE-demo-qaa-web.json")
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        del data["test_cases"][0]["test_name"]
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_path = os.path.join(tmp, "manifest.json")
+            with open(bad_path, "w", encoding="utf-8") as fh:
+                json.dump(data, fh)
+            result = validator.validate_artifact(bad_path, contract="suite-manifest")
+        self.assertFalse(result.valid)
+        self.assertTrue(any("test_name" in f.field for f in result.errors),
+                        [f.to_dict() for f in result.errors])
+
+    def test_invalid_manifest_still_rejected(self):
+        validator = vc.ContractValidator()
+        bad = {"suite_id": "S-BAD", "test_cases": [{"test_case_id": "TC-1", "title": "t", "expected_result": "e"}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "bad.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(bad, fh)
+            result = validator.validate_artifact(path, contract="test-case")
+        self.assertFalse(result.valid)
+        self.assertTrue(any(f.keyword == "required" for f in result.errors))
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

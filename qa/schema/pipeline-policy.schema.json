@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M30 Pipeline Policy",
+  "description": "Politica declarativa de quality gate, seleccion, timeouts, reintentos y publicacion.",
+  "type": "object",
+  "properties": {
+    "policy_id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "enabled": { "type": "boolean" },
+    "strategy": { "enum": ["SMOKE", "SELECTIVE", "FULL_REGRESSION", "BROWSER_MATRIX", "API", "ACCESSIBILITY", "VISUAL", "SCHEDULED"] },
+    "trigger": {
+      "type": "object",
+      "properties": {
+        "event_types": { "type": "array", "items": { "type": "string" } },
+        "branches": { "type": "array", "items": { "type": "string" } },
+        "paths": { "type": "array", "items": { "type": "string" } },
+        "requested_actions": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["event_types"],
+      "additionalProperties": true
+    },
+    "selection": {
+      "type": "object",
+      "properties": {
+        "mode": { "enum": ["AUTO", "FULL", "EXPLICIT"] },
+        "test_cases": { "type": "array", "items": { "type": "string" } },
+        "browsers": { "type": "array", "items": { "type": "string" } },
+        "max_cases": { "type": "integer", "minimum": 1 },
+        "reason": { "type": "string", "minLength": 1 }
+      },
+      "required": ["mode", "reason"],
+      "additionalProperties": true
+    },
+    "quality_gate": { "$ref": "quality-gate.schema.json" },
+    "timeouts": {
+      "type": "object",
+      "properties": {
+        "pipeline_ms": { "type": "integer", "minimum": 1 },
+        "mission_ms": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["pipeline_ms", "mission_ms"],
+      "additionalProperties": true
+    },
+    "retry": {
+      "type": "object",
+      "properties": {
+        "max_attempts": { "type": "integer", "minimum": 1 },
+        "retry_on": { "type": "array", "items": { "enum": ["PASS", "FAIL", "BLOCKED", "ERROR", "INCONCLUSIVE", "REQUIRES_APPROVAL", "CANCELLED"] } },
+        "delay_ms": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["max_attempts", "retry_on"],
+      "additionalProperties": true
+    },
+    "publication": {
+      "type": "object",
+      "properties": {
+        "pr_comment": { "type": "boolean" },
+        "commit_status": { "type": "boolean" },
+        "artifact_upload": { "type": "boolean" },
+        "require_approval": { "type": "boolean" }
+      },
+      "required": ["pr_comment", "commit_status", "artifact_upload", "require_approval"],
+      "additionalProperties": true
+    },
+    "suite_manifest": { "type": "string" },
+    "test_cases": { "type": "array", "items": { "type": "string" } },
+    "runner_extra_args": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["policy_id", "name", "enabled", "strategy", "trigger", "selection", "quality_gate", "timeouts", "retry", "publication"],
+  "additionalProperties": true
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M30 Quality Gate",
+  "description": "Umbrales del quality gate y su evaluacion verificable. Un gate no convierte FAIL en PASS.",
+  "type": "object",
+  "properties": {
+    "gate_id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "required": { "type": "boolean" },
+    "max_failed": { "type": "integer", "minimum": 0 },
+    "max_errors": { "type": "integer", "minimum": 0 },
+    "max_blocked": { "type": "integer", "minimum": 0 },
+    "max_inconclusive": { "type": "integer", "minimum": 0 },
+    "min_passed": { "type": "integer", "minimum": 0 },
+    "require_evidence": { "type": "boolean" },
+    "require_runner_artifacts": { "type": "boolean" },
+    "fail_on_inconclusive": { "type": "boolean" },
+    "fail_on_blocked": { "type": "boolean" },
+    "expected_tests": { "type": "integer", "minimum": 0 },
+    "status": { "enum": ["PASS", "FAIL", "BLOCKED", "ERROR", "INCONCLUSIVE", "REQUIRES_APPROVAL", "CANCELLED"] },
+    "reason": { "type": "string", "minLength": 1 },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "gate_id": { "type": "string" },
+          "name": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["PASS", "FAIL", "BLOCKED", "ERROR", "INCONCLUSIVE", "REQUIRES_APPROVAL", "CANCELLED"] },
+          "expected": { "type": "string" },
+          "observed": { "type": "string" },
+          "passed": { "type": "boolean" },
+          "reason": { "type": "string" }
+        },
+        "required": ["name", "status", "passed"],
+        "additionalProperties": true
+      }
+    }
+  },
+  "required": ["gate_id", "name", "required", "max_failed", "max_errors", "max_blocked", "max_inconclusive", "min_passed", "require_evidence", "require_runner_artifacts", "fail_on_inconclusive", "fail_on_blocked"],
+  "additionalProperties": true
+}

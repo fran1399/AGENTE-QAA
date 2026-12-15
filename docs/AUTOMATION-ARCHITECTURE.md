@@ -3,7 +3,7 @@
 | Campo | Valor |
 | --- | --- |
 | Fecha | 2026-10-09 |
-| Estado | **M-03 IMPLEMENTADO** (runner reutilizable Web+API con Playwright Test, sin tokens) + **M-04 IMPLEMENTADO** (pre-flight ejecutable) + **M-05 IMPLEMENTADO** (auto-healing con guardrails) + **M-02 IMPLEMENTADO** (reportes `report.json`/`report.html` por corrida) + **M-06 IMPLEMENTADO** (verificación de datos SQLite read-only). Ver `docs/RUNNER-M03.md` (M-02), `docs/AUTO-HEALING.md` (M-05) y `docs/DATA-VERIFICATION.md` (M-06). |
+| Estado | **M-03 IMPLEMENTADO** (runner reutilizable Web+API con Playwright Test, sin tokens) + **M-04 IMPLEMENTADO** (pre-flight ejecutable) + **M-05 IMPLEMENTADO** (auto-healing con guardrails) + **M-02 IMPLEMENTADO** (reportes `report.json`/`report.html` por corrida) + **M-06 IMPLEMENTADO** (verificación de datos SQLite read-only) + **M-07 IMPLEMENTADO** (matriz Chromium/Firefox/WebKit con comparativa funcional) + **M-08 IMPLEMENTADO** (regresión visual automática con baseline y comparación píxel) + **M-09 IMPLEMENTADO** (evaluación de accesibilidad automatizada WCAG). Ver `docs/RUNNER-M03.md` (M-02/M-03), `docs/AUTO-HEALING.md` (M-05), `docs/DATA-VERIFICATION.md` (M-06), `docs/BROWSER-MATRIX-M07.md` (M-07), `docs/VISUAL-REGRESSION-M08.md` (M-08) y `docs/ACCESSIBILITY-M09.md` (M-09). |
 | Principio rector | El **QA Core** decide y valida; los **adapters** ejecutan y capturan. Nunca al revés. |
 
 > Este documento describe cómo se relacionan las piezas actuales y las futuras.
@@ -57,8 +57,9 @@ manifestos en `automation/manifests/`, docs en `docs/RUNNER-M03.md`.
 
 ### Playwright — Web/API (M-03)
 Primera opción para Web y API. El fixture `request` cubre API/HTTP sin agregar
-Axios/Newman. Los navegadores se instalan bajo demanda; solo Chromium integra la
-base inicial.
+Axios/Newman. Chromium integra la base inicial; Firefox y WebKit se instalan bajo
+demanda (`npm run browsers:install:all`) y M-07 los ejecuta como matriz con
+evidencia aislada y reporte consolidado.
 
 ### Evidence y artefactos JSON
 - **Evidencia** (screenshots, traces, videos, logs) → `qa/evidence/`.
@@ -117,13 +118,18 @@ locator; **nunca** cambia Expected Results, **nunca** convierte FAIL en PASS y
 
 | Pieza | Estado |
 | --- | --- |
-| QA Core + contratos + validador M-01 | **Implementado y verificado** (38 tests, bundle `qa` VALID) |
+| QA Core + contratos + validador M-01 | **Implementado y verificado** (39 tests, bundle `qa` VALID) |
 | Runner ligado a Test Cases (M-03) | **Implementado y verificado** (runner TS + tests infra; corridas web/API reales) |
 | Pre-flight ejecutable (M-04) | **Implementado y verificado** (48 tests; gate del runner) |
 | Base de automatización (Node 24 + Playwright) | **Preparada y verificada** (prueba de infraestructura `PASS`) |
 | Reportes JSON/HTML propios (M-02) | **Implementado y verificado** (`report.json` + `report.html` por corrida; contrato `execution-report`) |
 | Auto-healing con guardrails (M-05) | **Implementado y verificado** (motor + contrato `auto-heal-record` + **12 Test Cases** demo + la verificación de infraestructura `TC-HEAL-12` + pre-flight) |
 | BD read-only (M-06) | **Implementado y verificado** (solo SQLite, `node:sqlite` en modo read-only, una sola sentencia SELECT/WITH; contrato `data-verification`) |
+| Matriz multi-navegador (M-07) | **Implementado y verificado** (Chromium/Firefox/WebKit, evidencia y stores aislados, Comparativa, JUnit coherente; sin pixel diff) |
+| Regresión visual automática (M-08) | **Implementado y verificado** (baselines versionadas, comparación píxel a píxel con umbral, imágenes de diferencia, reportes JSON/HTML/JUnit; sin auto-actualización de referencias) |
+| Evaluación de accesibilidad (M-09) | **Implementado y verificado** (escaneo WCAG heurístico vía DOM, hallazgos no confirman defecto, integración en reporte HTML y JUnit) |
+| Contexto independiente por proyecto (M-10) | **Implementado y verificado** (contexto global separado de contexto de proyecto, baselines/stores/evidencias/reportes aislados por proyecto, soporte para `--project` en el runner) |
+| Skills especializadas y adaptadores (M-11) | **Implementado y verificado** (clase base Skill, Adapter y MCP; adaptador Jira/Xray read-only; adaptadores de preparación para Figma, DB, CloudWatch, GitLab) |
 
 ## 6. Limitaciones y supuestos pendientes
 
@@ -137,7 +143,9 @@ locator; **nunca** cambia Expected Results, **nunca** convierte FAIL en PASS y
   de usuario se actualizó; las sesiones ya abiertas deben reiniciarse para
   heredarlo. En PowerShell se usa `npm.cmd` si la política de ejecución bloquea
   `npm.ps1`.
-- Solo Chromium está instalado. Firefox/WebKit quedan bajo demanda.
+- Chromium, Firefox y WebKit se instalan bajo demanda; la matriz M-07 requiere los
+  tres (`npm run browsers:install:all`). La comparación funcional es lado a lado;
+  M-08 añade comparación píxel a píxel con baselines versionadas y umbrales.
 - El auto-healing permanece **desactivado por defecto** (`mode: OFF`) y es
   **opcional por objetivo**; se valida en demos aisladas antes de cualquier uso
   sobre una aplicación real.

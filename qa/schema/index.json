@@ -3,25 +3,214 @@
   "description": "Contract registry for QA artifact validation (M-01). Maps each contract in docs/AGENT-CONTRACTS.md to its JSON Schema and how records are extracted from an artifact. Extend by adding a schema file and an entry under 'contracts'.",
   "common": "_common.schema.json",
   "contracts": {
-    "generic-result": { "schema": "generic-result.schema.json", "shape": "record", "id_key": "task" },
-    "test-case": { "schema": "test-case.schema.json", "shape": "wrapper", "records_key": "test_cases", "id_key": "test_case_id", "wrapper_required": ["suite_id", "test_cases"] },
-    "test-result": { "schema": "test-result.schema.json", "shape": "record-or-array", "id_key": "test_id" },
-    "bug-record": { "schema": "bug-record.schema.json", "shape": "record-or-array", "id_key": "bug_id" },
-    "failure-classification": { "schema": "failure-classification.schema.json", "shape": "record-or-array", "id_key": "classification_id" },
-    "test-data-record": { "schema": "test-data-record.schema.json", "shape": "record-or-array", "id_key": "data_id" },
-    "pre-flight-record": { "schema": "pre-flight-record.schema.json", "shape": "record-or-array", "id_key": "preflight_id" },
-    "retest-record": { "schema": "retest-record.schema.json", "shape": "record-or-array", "id_key": "retest_id" },
-    "reviewer-verdict": { "schema": "reviewer-verdict.schema.json", "shape": "record", "id_key": "verdict" },
-    "lead-consolidation-report": { "schema": "lead-consolidation-report.schema.json", "shape": "record", "id_key": "objective" },
-    "risk-record": { "schema": "risk-record.schema.json", "shape": "record-or-array", "id_key": "risk_id" },
-    "exploratory-finding": { "schema": "exploratory-finding.schema.json", "shape": "record-or-array", "id_key": "finding_id" },
-    "memory-record": { "schema": "memory-record.schema.json", "shape": "record-or-array", "id_key": "memory_id" },
-    "execution-trace": { "schema": "execution-trace.schema.json", "shape": "wrapper", "records_key": "traces", "id_key": "trace_id", "wrapper_required": ["suite_id", "traces"] },
-    "auto-heal-record": { "schema": "auto-heal-record.schema.json", "shape": "record-or-array", "id_key": "heal_id" },
-    "execution-report": { "schema": "execution-report.schema.json", "shape": "record", "id_key": "report_id" },
-    "data-verification": { "schema": "data-verification.schema.json", "shape": "record-or-array", "id_key": "verification_id" },
-    "qa-report-model": { "schema": "qa-report-model.schema.json", "shape": "record", "id_key": "report_model_id" }
+    "generic-result": {
+      "schema": "generic-result.schema.json",
+      "shape": "record",
+      "id_key": "task"
+    },
+    "test-case": {
+      "schema": "test-case.schema.json",
+      "shape": "wrapper",
+      "records_key": "test_cases",
+      "id_key": "test_case_id",
+      "wrapper_required": [
+        "suite_id",
+        "test_cases"
+      ]
+    },
+    "suite-manifest": {
+      "schema": "suite-manifest.schema.json",
+      "shape": "record",
+      "id_key": "suite_id"
+    },
+    "test-result": {
+      "schema": "test-result.schema.json",
+      "shape": "record-or-array",
+      "id_key": "test_id"
+    },
+    "bug-record": {
+      "schema": "bug-record.schema.json",
+      "shape": "record-or-array",
+      "id_key": "bug_id"
+    },
+    "failure-classification": {
+      "schema": "failure-classification.schema.json",
+      "shape": "record-or-array",
+      "id_key": "classification_id"
+    },
+    "test-data-record": {
+      "schema": "test-data-record.schema.json",
+      "shape": "record-or-array",
+      "id_key": "data_id"
+    },
+    "pre-flight-record": {
+      "schema": "pre-flight-record.schema.json",
+      "shape": "record-or-array",
+      "id_key": "preflight_id"
+    },
+    "retest-record": {
+      "schema": "retest-record.schema.json",
+      "shape": "record-or-array",
+      "id_key": "retest_id"
+    },
+    "reviewer-verdict": {
+      "schema": "reviewer-verdict.schema.json",
+      "shape": "record",
+      "id_key": "verdict"
+    },
+    "lead-consolidation-report": {
+      "schema": "lead-consolidation-report.schema.json",
+      "shape": "record",
+      "id_key": "objective"
+    },
+    "risk-record": {
+      "schema": "risk-record.schema.json",
+      "shape": "record-or-array",
+      "id_key": "risk_id"
+    },
+    "exploratory-finding": {
+      "schema": "exploratory-finding.schema.json",
+      "shape": "record-or-array",
+      "id_key": "finding_id"
+    },
+    "memory-record": {
+      "schema": "memory-record.schema.json",
+      "shape": "record-or-array",
+      "id_key": "memory_id"
+    },
+    "execution-trace": {
+      "schema": "execution-trace.schema.json",
+      "shape": "wrapper",
+      "records_key": "traces",
+      "id_key": "trace_id",
+      "wrapper_required": [
+        "suite_id",
+        "traces"
+      ]
+    },
+    "auto-heal-record": {
+      "schema": "auto-heal-record.schema.json",
+      "shape": "record-or-array",
+      "id_key": "heal_id"
+    },
+    "execution-report": {
+      "schema": "execution-report.schema.json",
+      "shape": "record",
+      "id_key": "report_id"
+    },
+    "data-verification": {
+      "schema": "data-verification.schema.json",
+      "shape": "record-or-array",
+      "id_key": "verification_id"
+    },
+    "qa-report-model": {
+      "schema": "qa-report-model.schema.json",
+      "shape": "record",
+      "id_key": "report_model_id"
+    },
+    "mission-record": {
+      "schema": "mission-record.schema.json",
+      "shape": "record",
+      "id_key": "mission_id"
+    },
+    "automation-artifact": {
+      "schema": "automation-artifact.schema.json",
+      "shape": "record-or-array",
+      "id_key": "automation_id"
+    },
+    "automation-validation": {
+      "schema": "automation-validation.schema.json",
+      "shape": "record-or-array",
+      "id_key": "validation_id"
+    },
+    "observability-event": {
+      "schema": "observability-event.schema.json",
+      "shape": "record-or-array",
+      "id_key": "event_id"
+    },
+    "observability-metric": {
+      "schema": "observability-metric.schema.json",
+      "shape": "record-or-array",
+      "id_key": "project_id"
+    },
+    "observability-alert": {
+      "schema": "observability-alert.schema.json",
+      "shape": "record-or-array",
+      "id_key": "alert_id"
+    },
+    "observability-health": {
+      "schema": "observability-health.schema.json",
+      "shape": "record-or-array",
+      "id_key": "check_id"
+    },
+    "pipeline-provider": {
+      "schema": "pipeline-provider.schema.json",
+      "shape": "record",
+      "id_key": "provider_id"
+    },
+    "pipeline-event": {
+      "schema": "pipeline-event.schema.json",
+      "shape": "record-or-array",
+      "id_key": "event_id"
+    },
+    "pipeline-execution": {
+      "schema": "pipeline-execution.schema.json",
+      "shape": "record",
+      "id_key": "execution_id"
+    },
+    "pipeline-policy": {
+      "schema": "pipeline-policy.schema.json",
+      "shape": "record",
+      "id_key": "policy_id"
+    },
+    "quality-gate": {
+      "schema": "quality-gate.schema.json",
+      "shape": "record",
+      "id_key": "gate_id"
+    },
+    "pipeline-result": {
+      "schema": "pipeline-result.schema.json",
+      "shape": "record",
+      "id_key": "result_id"
+    },
+    "pipeline-artifact": {
+      "schema": "pipeline-artifact.schema.json",
+      "shape": "record-or-array",
+      "id_key": "artifact_id"
+    },
+    "pipeline-approval": {
+      "schema": "pipeline-approval.schema.json",
+      "shape": "record-or-array",
+      "id_key": "approval_id"
+    },
+    "pipeline-execution-history": {
+      "schema": "pipeline-execution-history.schema.json",
+      "shape": "record",
+      "id_key": "history_id"
+    },
+    "api-response": {
+      "schema": "api-response.schema.json",
+      "shape": "record",
+      "id_key": "request_id"
+    },
+    "api-error": {
+      "schema": "api-error.schema.json",
+      "shape": "record",
+      "id_key": "request_id"
+    },
+    "api-audit-record": {
+      "schema": "api-audit-record.schema.json",
+      "shape": "record-or-array",
+      "id_key": "audit_id"
+    }
   },
+  "artifact_signatures": [
+    {
+      "contract": "suite-manifest",
+      "required_keys": ["suite_id", "app", "test_cases"],
+      "excluded_keys": ["report_id", "run_id"]
+    }
+  ],
   "artifact_hints": {
     "heal_id": "auto-heal-record",
     "classification_id": "failure-classification",
@@ -40,21 +229,78 @@
     "verdict": "reviewer-verdict",
     "final_conclusion": "lead-consolidation-report",
     "agent": "generic-result",
-    "report_model_id": "qa-report-model"
+    "report_model_id": "qa-report-model",
+    "mission_id": "mission-record",
+    "automation_id": "automation-artifact",
+    "validation_id": "automation-validation",
+    "event_id": "observability-event",
+    "alert_id": "observability-alert",
+    "check_id": "observability-health",
+    "approval_id": "pipeline-approval",
+    "result_id": "pipeline-result",
+    "history_id": "pipeline-execution-history",
+    "gate_id": "quality-gate",
+    "provider_id": "pipeline-provider",
+    "audit_id": "api-audit-record"
   },
   "wrapper_hints": {
     "test_cases": "test-case",
     "traces": "execution-trace"
   },
   "references": [
-    { "id": "fc-test", "from": "failure-classification", "path": "test_id", "to": "test-case" },
-    { "id": "td-tests", "from": "test-data-record", "path": "test_case_ids[]", "to": "test-case" },
-    { "id": "bug-test", "from": "bug-record", "path": "related_test_case_id", "to": "test-case" },
-    { "id": "fc-bug", "from": "failure-classification", "path": "related_bug_id", "to": "bug-record" },
-    { "id": "rt-bug", "from": "retest-record", "path": "related_bug_id", "to": "bug-record" },
-    { "id": "rt-test", "from": "retest-record", "path": "related_test_case_id", "to": "test-case" },
-    { "id": "mem-bug", "from": "memory-record", "path": "related_bug_id", "to": "bug-record" },
-    { "id": "mem-test", "from": "memory-record", "path": "related_test_case_id", "to": "test-case" },
-    { "id": "tc-risk", "from": "test-case", "path": "traceability.risk_id", "to": "risk-record" }
+    {
+      "id": "fc-test",
+      "from": "failure-classification",
+      "path": "test_id",
+      "to": "test-case"
+    },
+    {
+      "id": "td-tests",
+      "from": "test-data-record",
+      "path": "test_case_ids[]",
+      "to": "test-case"
+    },
+    {
+      "id": "bug-test",
+      "from": "bug-record",
+      "path": "related_test_case_id",
+      "to": "test-case"
+    },
+    {
+      "id": "fc-bug",
+      "from": "failure-classification",
+      "path": "related_bug_id",
+      "to": "bug-record"
+    },
+    {
+      "id": "rt-bug",
+      "from": "retest-record",
+      "path": "related_bug_id",
+      "to": "bug-record"
+    },
+    {
+      "id": "rt-test",
+      "from": "retest-record",
+      "path": "related_test_case_id",
+      "to": "test-case"
+    },
+    {
+      "id": "mem-bug",
+      "from": "memory-record",
+      "path": "related_bug_id",
+      "to": "bug-record"
+    },
+    {
+      "id": "mem-test",
+      "from": "memory-record",
+      "path": "related_test_case_id",
+      "to": "test-case"
+    },
+    {
+      "id": "tc-risk",
+      "from": "test-case",
+      "path": "traceability.risk_id",
+      "to": "risk-record"
+    }
   ]
 }

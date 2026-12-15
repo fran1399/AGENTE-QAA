@@ -19,6 +19,25 @@ automation/.dist/
 
 # M-03 run outputs (default `--out` target; gitignored, reproducible runs)
 automation/.runs/
+
+# M-30 pipeline runtime state (events/executions/evidence; reproducible runs)
+automation/.pipeline/
+
+# M-31 API runtime state (audit log, per-project stores; never secrets)
+automation/.api/
+
+# M-10 project contexts (runtime data por proyecto; nunca versionar datos)
+automation/.projects/
+
+# M-28 generated specs (artefactos reproducibles por los tests; 0 trackeados historicamente)
+automation/generated/
+
+# Suite-run dumps en la raiz (artefactos de ejecucion, no fixtures ni codigo)
+_full_suite_serial.json
+
+# M-34 security state (hashed credentials only) and M-29/M-35 observability
+automation/.security/
+automation/.observability/
 qa/runs/
 
 # Local environment (never commit secrets)

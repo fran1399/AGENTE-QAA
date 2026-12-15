@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M30 Pipeline Approval",
+  "description": "Aprobacion explicita para una accion externa sensible. PENDING no autoriza publicacion.",
+  "type": "object",
+  "properties": {
+    "approval_id": { "type": "string", "minLength": 1 },
+    "execution_id": { "type": "string", "minLength": 1 },
+    "project_id": { "type": "string", "minLength": 1 },
+    "action": { "enum": ["PUBLISH_PR_COMMENT", "PUBLISH_COMMIT_STATUS", "PUBLISH_ARTIFACT", "MODIFY_PIPELINE", "ACCESS_CREDENTIALS"] },
+    "scope": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["PENDING", "APPROVED", "REJECTED", "EXPIRED"] },
+    "requested_by": { "type": "string", "minLength": 1 },
+    "approver": { "type": ["string", "null"] },
+    "reason": { "type": "string", "minLength": 1 },
+    "resolution_reason": { "type": "string" },
+    "created_at": { "type": "string", "minLength": 1 },
+    "resolved_at": { "type": "string" }
+  },
+  "required": ["approval_id", "execution_id", "project_id", "action", "scope", "status", "requested_by", "reason", "created_at"],
+  "additionalProperties": true
+}

@@ -5,10 +5,16 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
 
     steps:
       - name: Checkout
@@ -28,14 +34,32 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright browsers (Chromium, Firefox, WebKit)
+        run: npx playwright install --with-deps chromium firefox webkit
 
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Playwright tests
-        run: npm test
+      - name: Build runner, API and Dashboard
+        run: |
+          npm run build:runner
+          npm run build:api
+          npm run build:dashboard
+
+      - name: Dependency audit (fail on high/critical)
+        run: npm audit --audit-level=high
+
+      - name: Build M-30 pipeline
+        run: npm run build:pipeline
+
+      - name: M-30 pipeline smoke (trusted CI event, no remote webhook)
+        run: npm run pipeline:local
+
+      # Deterministic suite: LLM-dependent tests (real OpenCode agents) run only in the
+      # manual `autonomous` job below. Excluding them here is explicit partitioning by
+      # external dependency, not a coverage reduction of deterministic tests.
+      - name: Playwright tests (deterministic)
+        run: npm test -- --grep-invert "mision autonoma real|modo manual web ejecuta el agente real|objetivo autonomo para qa-lead"
 
       - name: Python unit tests
         run: |
@@ -48,8 +72,16 @@ jobs:
       - name: Integration tests
         run: npm run test:integration
 
-      - name: Demo suites (Web + API)
-        run: npm run demo
+      # Demo suites/matrix are already covered by the Playwright suite above
+      # (demo-web/demo-api specs and browser matrix tests); not repeated here.
+
+      - name: Upload M-30 pipeline artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m30-pipeline-artifacts
+          path: automation/.pipeline/
+          if-no-files-found: ignore
 
       - name: Upload Playwright report
         if: always()
@@ -70,3 +102,65 @@ jobs:
             automation/.runs/suite-demo-api/report.html
             automation/.runs/suite-demo-api/report.json
           if-no-files-found: ignore
+
+      - name: Upload matrix reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: matrix-reports
+          path: |
+            automation/.runs/suite-demo-web-matrix/report.html
+            automation/.runs/suite-demo-web-matrix/report.json
+            automation/.runs/suite-demo-web-matrix/junit.xml
+            automation/.runs/suite-demo-web-matrix/browsers/*/report.html
+            automation/.runs/suite-demo-web-matrix/browsers/*/report.json
+            automation/.runs/suite-demo-web-matrix/browsers/*/evidence/*.png
+          if-no-files-found: ignore
+
+      - name: Upload M-27 real runner smoke artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m27-real-runner-artifacts
+          path: automation/.artifacts/m27-real-runner/
+          if-no-files-found: ignore
+
+  # Manual-only job: real OpenCode agents require a provider credential that
+  # GitHub-hosted runners do not have by default. Provision the QAA_LLM_API_KEY
+  # repository secret (and, if needed, map agent models to that provider in
+  # opencode config) before dispatching; without it this job fails fast and
+  # explicit instead of producing fake greens. See docs/M456-CI-STRATEGY.md.
+  autonomous:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.QAA_LLM_API_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Require LLM provider secret
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Repository secret QAA_LLM_API_KEY is required for the autonomous job (see docs/M456-CI-STRATEGY.md)."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install OpenCode CLI
+        run: npm install -g opencode-ai
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Autonomous real-agent tests
+        run: npx playwright test automation/tests/m41.2-autonomous-real.spec.ts automation/tests/m41-control-center.spec.ts automation/tests/m42.4-insights.spec.ts --grep "mision autonoma real|modo manual web ejecuta el agente real|objetivo autonomo para qa-lead" --workers=1

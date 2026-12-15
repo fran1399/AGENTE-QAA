@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project Context",
+  "description": "Contexto operativo completo de un proyecto QA administrado por AGENTE-QAA. Aislado del contexto global del sistema.",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string",
+      "pattern": "^PROJ-[A-Za-z0-9._-]+$",
+      "description": "Identificador único del proyecto"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "Nombre legible del proyecto"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "description": "Descripción funcional del proyecto"
+    },
+    "architecture": {
+      "type": "object",
+      "properties": {
+        "platform": {
+          "type": "string",
+          "enum": ["web", "pwa", "api", "hybrid", "native", "static"],
+          "description": "Plataforma objetivo del proyecto"
+        },
+        "technologies": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Tecnologías utilizadas (React, Vue, .NET, Java, etc.)"
+        },
+        "adapters": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Adaptadores habilitados (playwright, api-testing, etc.)"
+        }
+      },
+      "required": ["platform"],
+      "additionalProperties": true
+    },
+    "business_rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rule_id": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "severity": { "type": "string", "enum": ["critical", "serious", "moderate", "minor"] }
+        },
+        "required": ["rule_id", "title", "description"]
+      },
+      "description": "Reglas de negocio específicas del proyecto"
+    },
+    "user_stories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "story_id": { "type": "string", "pattern": "^US-[A-Za-z0-9._-]+$" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "acceptance_criteria": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "status": { "type": "string", "enum": ["pending", "in_progress", "completed", "blocked"] },
+          "linked_test_cases": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^TC-[A-Za-z0-9._-]+$" }
+          }
+        },
+        "required": ["story_id", "title", "description", "acceptance_criteria"]
+      },
+      "description": "Historias de usuario y criterios de aceptación"
+    },
+    "conventions": {
+      "type": "object",
+      "properties": {
+        "naming": { "type": "string", "description": "Convenciones de nomenclatura para TC, specs, suites" },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "Etiquetas estándar del proyecto" },
+        "severity_levels": { "type": "array", "items": { "type": "string" } },
+        "priority_levels": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": true,
+      "description": "Convenciones de desarrollo y QA del proyecto"
+    },
+    "environments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "env_id": { "type": "string" },
+          "name": { "type": "string" },
+          "url": { "type": "string" },
+          "type": { "type": "string", "enum": ["dev", "qa", "staging", "production"] },
+          "credentials_required": { "type": "boolean" },
+          "active": { "type": "boolean" }
+        },
+        "required": ["env_id", "name", "url", "type"]
+      },
+      "description": "Ambientes y configuraciones del proyecto"
+    },
+    "test_data": {
+      "type": "object",
+      "properties": {
+        "restrictions": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Restricciones de datos de prueba (no usar datos reales, etc.)"
+        },
+        "allowed_sources": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Fuentes permitidas para Test Data"
+        },
+        "fixtures_path": { "type": "string", "description": "Ruta a fixtures del proyecto" }
+      },
+      "additionalProperties": true,
+      "description": "Datos de prueba y restricciones"
+    },
+    "documentation": {
+      "type": "object",
+      "properties": {
+        "functional_docs": { "type": "array", "items": { "type": "string" } },
+        "technical_docs": { "type": "array", "items": { "type": "string" } },
+        "runbooks": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": true,
+      "description": "Documentación funcional y técnica"
+    },
+    "integrations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "integration_id": { "type": "string" },
+          "name": { "type": "string" },
+          "type": { "type": "string", "enum": ["jira", "xray", "figma", "database", "cloudwatch", "gitlab", "other"] },
+          "enabled": { "type": "boolean" },
+          "read_only": { "type": "boolean" },
+          "config": { "type": "object" }
+        },
+        "required": ["integration_id", "name", "type"]
+      },
+      "description": "Integraciones habilitadas para el proyecto"
+    },
+    "m08_settings": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "threshold": { "type": "number", "minimum": 0, "maximum": 100 },
+        "baselines_path": { "type": "string" },
+        "generate_diff": { "type": "boolean" }
+      },
+      "additionalProperties": true,
+      "description": "Configuración de regresión visual (M-08) por proyecto"
+    },
+    "m09_settings": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "rules": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "manual_review_required": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": true,
+      "description": "Configuración de accesibilidad (M-09) por proyecto"
+    },
+    "knowledge": {
+      "type": "object",
+      "properties": {
+        "accumulated_findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "finding_id": { "type": "string" },
+              "title": { "type": "string" },
+              "description": { "type": "string" },
+              "severity": { "type": "string" },
+              "discovered_at": { "type": "string" },
+              "related_test_cases": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            },
+            "required": ["finding_id", "title", "description", "severity"]
+          }
+        },
+        "lessons_learned": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "known_issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "issue_id": { "type": "string" },
+              "title": { "type": "string" },
+              "description": { "type": "string" },
+              "workaround": { "type": "string" },
+              "status": { "type": "string" }
+            },
+            "required": ["issue_id", "title", "description"]
+          }
+        }
+      },
+      "additionalProperties": true,
+      "description": "Conocimiento acumulado durante las ejecuciones"
+    },
+    "created_at": { "type": "string" },
+    "updated_at": { "type": "string" },
+    "created_by": { "type": "string" },
+    "active": { "type": "boolean" }
+  },
+  "required": ["project_id", "name", "description", "architecture", "created_at", "active"],
+  "additionalProperties": false
+}

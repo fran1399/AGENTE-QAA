@@ -1,0 +1,388 @@
+{
+  "version": "1.0.0",
+  "description": "M-30 configuracion local del pipeline CI/CD. No contiene credenciales. GitHub/GitLab remoto requiere secretos por entorno.",
+  "projects": [
+    {
+      "project_id": "PROJ-DEMO-QAA",
+      "name": "Demo QAA Web + API",
+      "repositories": ["local/demo-qaa", "demo-qaa"],
+      "allowed_providers": ["github", "gitlab", "local"],
+      "allowed_events": ["PUSH", "PULL_REQUEST", "REGRESSION_REQUEST", "SMOKE_REQUEST", "SCHEDULE"],
+      "default_policy_id": "POLICY-SELECTIVE-WEB",
+      "suite_manifest": "automation/manifests/SUITE-demo-qaa-web.json",
+      "all_test_cases": ["TC-DEMO-WEB-1", "TC-DEMO-WEB-2"],
+      "compose_root": "automation/.pipeline/projects/PROJ-DEMO-QAA/compose",
+      "authorized_actors": ["ci-bot", "local-user", "qa-lead"],
+      "authorized_approvers": ["qa-reviewer", "qa-lead"],
+      "runner": {
+        "python": "python",
+        "timeout_ms": 180000
+      },
+      "policies": [
+        {
+          "policy_id": "POLICY-SMOKE-WEB",
+          "name": "Smoke web",
+          "enabled": true,
+          "strategy": "SMOKE",
+          "trigger": {
+            "event_types": ["SMOKE_REQUEST", "PULL_REQUEST", "PUSH"],
+            "branches": ["main"],
+            "requested_actions": ["RUN_SMOKE"]
+          },
+          "selection": {
+            "mode": "EXPLICIT",
+            "test_cases": ["TC-DEMO-WEB-1"],
+            "max_cases": 2,
+            "reason": "Smoke minimo de home"
+          },
+          "quality_gate": {
+            "gate_id": "QG-SMOKE",
+            "name": "Smoke sin fallos",
+            "required": true,
+            "max_failed": 0,
+            "max_errors": 0,
+            "max_blocked": 0,
+            "max_inconclusive": 0,
+            "min_passed": 1,
+            "require_evidence": true,
+            "require_runner_artifacts": true,
+            "fail_on_inconclusive": true,
+            "fail_on_blocked": true,
+            "expected_tests": 1
+          },
+          "timeouts": {
+            "pipeline_ms": 300000,
+            "mission_ms": 240000
+          },
+          "retry": {
+            "max_attempts": 2,
+            "retry_on": ["ERROR", "BLOCKED", "INCONCLUSIVE"],
+            "delay_ms": 0
+          },
+          "publication": {
+            "pr_comment": true,
+            "commit_status": true,
+            "artifact_upload": true,
+            "require_approval": true
+          }
+        },
+        {
+          "policy_id": "POLICY-SELECTIVE-WEB",
+          "name": "Regresion selectiva web (M-22)",
+          "enabled": true,
+          "strategy": "SELECTIVE",
+          "trigger": {
+            "event_types": ["PUSH", "PULL_REQUEST"]
+          },
+          "selection": {
+            "mode": "AUTO",
+            "reason": "Seleccion por impacto de cambios con fallback a regresion completa"
+          },
+          "quality_gate": {
+            "gate_id": "QG-SELECTIVE",
+            "name": "Quality gate selectivo",
+            "required": true,
+            "max_failed": 0,
+            "max_errors": 0,
+            "max_blocked": 0,
+            "max_inconclusive": 0,
+            "min_passed": 1,
+            "require_evidence": true,
+            "require_runner_artifacts": true,
+            "fail_on_inconclusive": true,
+            "fail_on_blocked": true
+          },
+          "timeouts": {
+            "pipeline_ms": 300000,
+            "mission_ms": 240000
+          },
+          "retry": {
+            "max_attempts": 2,
+            "retry_on": ["ERROR", "BLOCKED", "INCONCLUSIVE"],
+            "delay_ms": 0
+          },
+          "publication": {
+            "pr_comment": true,
+            "commit_status": true,
+            "artifact_upload": true,
+            "require_approval": true
+          }
+        },
+        {
+          "policy_id": "POLICY-FULL-WEB",
+          "name": "Regresion completa web",
+          "enabled": true,
+          "strategy": "FULL_REGRESSION",
+          "trigger": {
+            "event_types": ["REGRESSION_REQUEST"],
+            "requested_actions": ["RUN_REGRESSION", "RUN_FULL"]
+          },
+          "selection": {
+            "mode": "FULL",
+            "reason": "Regresion completa solicitada"
+          },
+          "quality_gate": {
+            "gate_id": "QG-FULL",
+            "name": "Regresion completa sin fallos",
+            "required": true,
+            "max_failed": 0,
+            "max_errors": 0,
+            "max_blocked": 0,
+            "max_inconclusive": 0,
+            "min_passed": 2,
+            "require_evidence": true,
+            "require_runner_artifacts": true,
+            "fail_on_inconclusive": true,
+            "fail_on_blocked": true,
+            "expected_tests": 2
+          },
+          "timeouts": {
+            "pipeline_ms": 420000,
+            "mission_ms": 300000
+          },
+          "retry": {
+            "max_attempts": 3,
+            "retry_on": ["ERROR", "BLOCKED", "INCONCLUSIVE"],
+            "delay_ms": 0
+          },
+          "publication": {
+            "pr_comment": true,
+            "commit_status": true,
+            "artifact_upload": true,
+            "require_approval": true
+          }
+        },
+        {
+          "policy_id": "POLICY-MATRIX-WEB",
+          "name": "Matriz de navegadores",
+          "enabled": true,
+          "strategy": "BROWSER_MATRIX",
+          "trigger": {
+            "event_types": ["REGRESSION_REQUEST"],
+            "requested_actions": ["RUN_MATRIX"]
+          },
+          "selection": {
+            "mode": "FULL",
+            "browsers": ["chromium", "firefox", "webkit"],
+            "reason": "Matriz completa en tres navegadores"
+          },
+          "quality_gate": {
+            "gate_id": "QG-MATRIX",
+            "name": "Matriz sin fallos",
+            "required": true,
+            "max_failed": 0,
+            "max_errors": 0,
+            "max_blocked": 0,
+            "max_inconclusive": 0,
+            "min_passed": 2,
+            "require_evidence": true,
+            "require_runner_artifacts": true,
+            "fail_on_inconclusive": true,
+            "fail_on_blocked": true,
+            "expected_tests": 2
+          },
+          "timeouts": {
+            "pipeline_ms": 900000,
+            "mission_ms": 600000
+          },
+          "retry": {
+            "max_attempts": 2,
+            "retry_on": ["ERROR", "BLOCKED"],
+            "delay_ms": 0
+          },
+          "publication": {
+            "pr_comment": true,
+            "commit_status": true,
+            "artifact_upload": true,
+            "require_approval": true
+          }
+        },
+        {
+          "policy_id": "POLICY-API",
+          "name": "Regresion API",
+          "enabled": true,
+          "strategy": "API",
+          "trigger": {
+            "event_types": ["REGRESSION_REQUEST"],
+            "requested_actions": ["RUN_API"]
+          },
+          "suite_manifest": "automation/manifests/SUITE-demo-qaa-api.json",
+          "test_cases": ["TC-DEMO-API-1", "TC-DEMO-API-2"],
+          "selection": {
+            "mode": "EXPLICIT",
+            "test_cases": ["TC-DEMO-API-1", "TC-DEMO-API-2"],
+            "max_cases": 2,
+            "reason": "Contrato API completo"
+          },
+          "quality_gate": {
+            "gate_id": "QG-API",
+            "name": "API sin fallos",
+            "required": true,
+            "max_failed": 0,
+            "max_errors": 0,
+            "max_blocked": 0,
+            "max_inconclusive": 0,
+            "min_passed": 2,
+            "require_evidence": true,
+            "require_runner_artifacts": true,
+            "fail_on_inconclusive": true,
+            "fail_on_blocked": true,
+            "expected_tests": 2
+          },
+          "timeouts": {
+            "pipeline_ms": 300000,
+            "mission_ms": 240000
+          },
+          "retry": {
+            "max_attempts": 2,
+            "retry_on": ["ERROR", "BLOCKED", "INCONCLUSIVE"],
+            "delay_ms": 0
+          },
+          "publication": {
+            "pr_comment": true,
+            "commit_status": true,
+            "artifact_upload": true,
+            "require_approval": true
+          }
+        },
+        {
+          "policy_id": "POLICY-A11Y",
+          "name": "Accesibilidad web",
+          "enabled": true,
+          "strategy": "ACCESSIBILITY",
+          "trigger": {
+            "event_types": ["REGRESSION_REQUEST"],
+            "requested_actions": ["RUN_ACCESSIBILITY"]
+          },
+          "selection": {
+            "mode": "EXPLICIT",
+            "test_cases": ["TC-DEMO-WEB-1"],
+            "max_cases": 1,
+            "reason": "Escaneo de accesibilidad de home"
+          },
+          "runner_extra_args": ["--a11y"],
+          "quality_gate": {
+            "gate_id": "QG-A11Y",
+            "name": "Accesibilidad sin fallos",
+            "required": true,
+            "max_failed": 0,
+            "max_errors": 0,
+            "max_blocked": 0,
+            "max_inconclusive": 0,
+            "min_passed": 1,
+            "require_evidence": true,
+            "require_runner_artifacts": true,
+            "fail_on_inconclusive": true,
+            "fail_on_blocked": true,
+            "expected_tests": 1
+          },
+          "timeouts": {
+            "pipeline_ms": 300000,
+            "mission_ms": 240000
+          },
+          "retry": {
+            "max_attempts": 2,
+            "retry_on": ["ERROR", "BLOCKED"],
+            "delay_ms": 0
+          },
+          "publication": {
+            "pr_comment": true,
+            "commit_status": true,
+            "artifact_upload": true,
+            "require_approval": true
+          }
+        },
+        {
+          "policy_id": "POLICY-VISUAL",
+          "name": "Visual regression",
+          "enabled": true,
+          "strategy": "VISUAL",
+          "trigger": {
+            "event_types": ["REGRESSION_REQUEST"],
+            "requested_actions": ["RUN_VISUAL"]
+          },
+          "selection": {
+            "mode": "EXPLICIT",
+            "test_cases": ["TC-DEMO-WEB-1"],
+            "max_cases": 1,
+            "reason": "Comparacion visual de home contra baseline aprobado"
+          },
+          "runner_extra_args": ["--visual-baseline"],
+          "quality_gate": {
+            "gate_id": "QG-VISUAL",
+            "name": "Visual sin diferencias no aprobadas",
+            "required": true,
+            "max_failed": 0,
+            "max_errors": 0,
+            "max_blocked": 0,
+            "max_inconclusive": 0,
+            "min_passed": 1,
+            "require_evidence": true,
+            "require_runner_artifacts": true,
+            "fail_on_inconclusive": true,
+            "fail_on_blocked": true,
+            "expected_tests": 1
+          },
+          "timeouts": {
+            "pipeline_ms": 300000,
+            "mission_ms": 240000
+          },
+          "retry": {
+            "max_attempts": 2,
+            "retry_on": ["ERROR", "BLOCKED"],
+            "delay_ms": 0
+          },
+          "publication": {
+            "pr_comment": false,
+            "commit_status": false,
+            "artifact_upload": true,
+            "require_approval": true
+          }
+        },
+        {
+          "policy_id": "POLICY-SCHEDULED",
+          "name": "Regresion programada",
+          "enabled": true,
+          "strategy": "SCHEDULED",
+          "trigger": {
+            "event_types": ["SCHEDULE"]
+          },
+          "selection": {
+            "mode": "FULL",
+            "reason": "Regresion programada completa"
+          },
+          "quality_gate": {
+            "gate_id": "QG-SCHEDULED",
+            "name": "Regresion programada",
+            "required": true,
+            "max_failed": 0,
+            "max_errors": 0,
+            "max_blocked": 0,
+            "max_inconclusive": 0,
+            "min_passed": 2,
+            "require_evidence": true,
+            "require_runner_artifacts": true,
+            "fail_on_inconclusive": true,
+            "fail_on_blocked": true,
+            "expected_tests": 2
+          },
+          "timeouts": {
+            "pipeline_ms": 420000,
+            "mission_ms": 300000
+          },
+          "retry": {
+            "max_attempts": 2,
+            "retry_on": ["ERROR", "BLOCKED", "INCONCLUSIVE"],
+            "delay_ms": 0
+          },
+          "publication": {
+            "pr_comment": false,
+            "commit_status": false,
+            "artifact_upload": true,
+            "require_approval": false
+          }
+        }
+      ]
+    }
+  ]
+}

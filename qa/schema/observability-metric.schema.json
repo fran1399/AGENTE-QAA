@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M29 Observability Metric Snapshot",
+  "type": "object",
+  "properties": {
+    "project_id": { "type": "string", "minLength": 1 },
+    "scope": { "type": "string", "minLength": 1 },
+    "calculated_at": { "type": "string", "minLength": 1 },
+    "confidence": { "enum": ["HIGH", "MEDIUM", "LOW"] },
+    "evidence": { "type": "array" }
+  },
+  "required": ["project_id", "scope", "calculated_at", "confidence", "evidence"],
+  "additionalProperties": true
+}

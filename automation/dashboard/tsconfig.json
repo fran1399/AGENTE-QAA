@@ -1,0 +1,20 @@
+{
+  "extends": "../runner/tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "rootDir": "..",
+    "outDir": "../.dist"
+  },
+  "include": [
+    "app.ts",
+    "api-client.ts",
+    "components.ts",
+    "router.ts",
+    "routes.ts",
+    "server.ts",
+    "session.ts",
+    "view-context.ts",
+    "view-utils.ts",
+    "views/*.ts"
+  ]
+}

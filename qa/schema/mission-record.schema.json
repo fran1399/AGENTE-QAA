@@ -1,0 +1,277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mission Record",
+  "description": "M-26 autonomous orchestrator contract. Canonical source: automation/orchestration/mission-contracts.ts and docs/AGENT-CONTRACTS.md. A mission may only be COMPLETED with at least one evidence item (NO EVIDENCE = NO CONFIRMED RESULT); REQUIRES_APPROVAL requires at least one registered approval request. FAIL is never promoted to APP_BUG by this contract.",
+  "type": "object",
+  "properties": {
+    "mission_id": { "type": "string", "pattern": "^MIS-[A-Za-z0-9._-]+$" },
+    "project_id": { "type": "string", "minLength": 1 },
+    "objective": { "type": "string", "minLength": 1 },
+    "status": {
+      "enum": [
+        "PENDING",
+        "PLANNING",
+        "READY",
+        "RUNNING",
+        "REVIEWING",
+        "COMPLETED",
+        "BLOCKED",
+        "FAILED",
+        "CANCELLED",
+        "REQUIRES_APPROVAL"
+      ]
+    },
+    "priority": { "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "max_tasks": { "type": "integer", "minimum": 1 },
+        "max_agents": { "type": "integer", "minimum": 1 },
+        "max_retries_per_task": { "type": "integer", "minimum": 0 },
+        "max_delegation_depth": { "type": "integer", "minimum": 0 },
+        "max_duration_ms": { "type": "integer", "minimum": 1 },
+        "max_resource_units": { "type": "integer", "minimum": 0 }
+      },
+      "required": [
+        "max_tasks",
+        "max_agents",
+        "max_retries_per_task",
+        "max_delegation_depth",
+        "max_duration_ms",
+        "max_resource_units"
+      ],
+      "additionalProperties": true
+    },
+    "plan": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "task_id": { "type": "string", "minLength": 1 },
+              "mission_id": { "type": "string", "minLength": 1 },
+              "objective": { "type": "string", "minLength": 1 },
+              "work_type": {
+                "enum": [
+                  "COORDINATION",
+                  "RISK",
+                  "DESIGN",
+                  "EXPLORATION",
+                  "TEST_DATA",
+                  "EXECUTION",
+                  "DIAGNOSIS",
+                  "REVIEW",
+                  "CONTRACT_VALIDATION",
+                  "INTEGRATION"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "PENDING",
+                  "READY",
+                  "RUNNING",
+                  "COMPLETED",
+                  "BLOCKED",
+                  "FAILED",
+                  "SKIPPED",
+                  "CANCELLED",
+                  "REQUIRES_APPROVAL"
+                ]
+              },
+              "depends_on": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+              "resource_locks": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+              "attempts": { "type": "integer", "minimum": 0 },
+              "max_attempts": { "type": "integer", "minimum": 1 },
+              "delegation_depth": { "type": "integer", "minimum": 0 },
+              "assigned_agent": {
+                "type": ["object", "null"],
+                "properties": {
+                  "agent_id": { "type": "string", "minLength": 1 },
+                  "work_type": { "type": "string" },
+                  "reason": { "type": "string" },
+                  "delegated_by": { "type": ["string", "null"] },
+                  "delegation_depth": { "type": "integer", "minimum": 0 },
+                  "capability_verified": { "type": "boolean" }
+                },
+                "required": ["agent_id", "capability_verified"],
+                "additionalProperties": true
+              }
+            },
+            "required": [
+              "task_id",
+              "mission_id",
+              "objective",
+              "work_type",
+              "status",
+              "depends_on",
+              "attempts",
+              "max_attempts"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from_task_id": { "type": "string" },
+              "to_task_id": { "type": "string" },
+              "kind": { "enum": ["BLOCKS", "INFORMS"] },
+              "reason": { "type": "string" }
+            },
+            "required": ["from_task_id", "to_task_id", "kind"],
+            "additionalProperties": true
+          }
+        },
+        "created_at": { "type": "string", "minLength": 1 }
+      },
+      "required": ["tasks", "dependencies", "created_at"],
+      "additionalProperties": true
+    },
+    "assigned_agents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "agent_id": { "type": "string", "minLength": 1 },
+          "capability_verified": { "type": "boolean" }
+        },
+        "required": ["agent_id", "capability_verified"],
+        "additionalProperties": true
+      }
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "skill_id": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string" },
+          "source": { "enum": ["OPENCODE", "RUNTIME"] }
+        },
+        "required": ["skill_id", "source"],
+        "additionalProperties": true
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "decision_id": { "type": "string", "minLength": 1 },
+          "kind": {
+            "enum": [
+              "PLAN",
+              "ASSIGN",
+              "RETRY",
+              "REPLAN",
+              "DELEGATE",
+              "BLOCK",
+              "APPROVAL",
+              "CONSOLIDATE",
+              "SUPERVISE"
+            ]
+          },
+          "reason": { "type": "string" },
+          "decided_by": { "type": "string" }
+        },
+        "required": ["decision_id", "kind", "reason"],
+        "additionalProperties": true
+      }
+    },
+    "approvals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "approval_id": { "type": "string", "minLength": 1 },
+          "action": {
+            "enum": [
+              "EXTERNAL_INCIDENT_WRITE",
+              "JIRA_XRAY_WRITE",
+              "PUBLISH_RESULTS",
+              "DELETE_INFORMATION",
+              "SENSITIVE_CONFIG",
+              "CREDENTIAL_ACCESS",
+              "IRREVERSIBLE_EXTERNAL_ACTION",
+              "COMMIT_PUSH_TAG_RELEASE"
+            ]
+          },
+          "status": { "enum": ["PENDING", "APPROVED", "REJECTED", "EXPIRED"] },
+          "approver": { "type": ["string", "null"] },
+          "risk": { "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] }
+        },
+        "required": ["approval_id", "action", "status"],
+        "additionalProperties": true
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "evidence_id": { "type": "string", "minLength": 1 },
+          "type": { "enum": ["LOG", "SCREENSHOT", "TRACE", "CONTEXT", "REPORT"] },
+          "path_or_reference": { "type": "string", "minLength": 1 },
+          "confirmed": { "type": "boolean" }
+        },
+        "required": ["evidence_id", "type", "path_or_reference", "confirmed"],
+        "additionalProperties": true
+      }
+    },
+    "state_history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": { "type": "string" },
+          "to": { "type": "string" },
+          "reason": { "type": "string", "minLength": 1 },
+          "at": { "type": "string", "minLength": 1 },
+          "actor": { "type": "string", "minLength": 1 }
+        },
+        "required": ["from", "to", "reason", "at", "actor"],
+        "additionalProperties": true
+      }
+    },
+    "resource_units_used": { "type": "integer", "minimum": 0 },
+    "created_at": { "type": "string", "minLength": 1 },
+    "updated_at": { "type": "string", "minLength": 1 }
+  },
+  "required": [
+    "mission_id",
+    "project_id",
+    "objective",
+    "status",
+    "priority",
+    "budget",
+    "plan",
+    "decisions",
+    "approvals",
+    "evidence",
+    "state_history",
+    "created_at",
+    "updated_at"
+  ],
+  "allOf": [
+    {
+      "description": "A COMPLETED mission must carry at least one evidence item.",
+      "if": { "properties": { "status": { "const": "COMPLETED" } }, "required": ["status"] },
+      "then": { "properties": { "evidence": { "minItems": 1 } }, "required": ["evidence"] }
+    },
+    {
+      "description": "REQUIRES_APPROVAL must register at least one approval request.",
+      "if": { "properties": { "status": { "const": "REQUIRES_APPROVAL" } }, "required": ["status"] },
+      "then": { "properties": { "approvals": { "minItems": 1 } }, "required": ["approvals"] }
+    },
+    {
+      "description": "A mission that already left PENDING must preserve its state history.",
+      "if": { "properties": { "status": { "not": { "const": "PENDING" } } }, "required": ["status"] },
+      "then": { "properties": { "state_history": { "minItems": 1 } }, "required": ["state_history"] }
+    }
+  ],
+  "additionalProperties": true
+}

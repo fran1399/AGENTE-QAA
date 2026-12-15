@@ -1,0 +1,2 @@
+# Normalizar finales de linea en el repo (evita churn CRLF/LF entre Windows y CI Linux)
+* text=auto eol=lf

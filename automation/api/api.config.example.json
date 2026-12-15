@@ -1,0 +1,39 @@
+{
+  "host": "127.0.0.1",
+  "port": 3000,
+  "api_version": "v1",
+  "repo_root": ".",
+  "root_dir": "automation/.api",
+  "projects": [
+    {
+      "project_id": "PROJ-DEMO-QAA",
+      "name": "Demo QAA",
+      "repository": "local/demo-qaa",
+      "data_root": "automation/.api/projects/PDEMO",
+      "pipeline_project_id": "PROJ-DEMO-QAA",
+      "suite_ids": ["SUITE-demo-qaa-web", "SUITE-demo-qaa-api"],
+      "authorized_approvers": ["qa-lead"],
+      "integrations": [
+        {
+          "adapter_id": "jira-xray",
+          "config": { "base_url": "https://jira.example.invalid", "project_key": "QA" }
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "keys": [
+      {
+        "key_id": "KEY-EXAMPLE-REPLACE",
+        "token_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "subject": "replace-me",
+        "roles": ["viewer"],
+        "projects": ["PROJ-DEMO-QAA"]
+      }
+    ]
+  },
+  "rate_limit": { "window_ms": 60000, "max_requests": 120 },
+  "max_body_bytes": 1048576,
+  "sse_poll_ms": 500,
+  "sse_heartbeat_ms": 15000
+}

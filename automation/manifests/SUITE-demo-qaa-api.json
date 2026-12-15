@@ -14,14 +14,32 @@
     "scope": "Suite demo API - servidor local aislado 127.0.0.1:4173",
     "platform": "api",
     "need": {
-      "runtime": { "python": true, "node": true, "npm": true },
-      "node_packages": ["@playwright/test"],
-      "adapters": ["playwright"],
+      "runtime": {
+        "python": true,
+        "node": true,
+        "npm": true
+      },
+      "node_packages": [
+        "@playwright/test"
+      ],
+      "adapters": [
+        "playwright"
+      ],
       "browsers": [],
-      "tools": ["node", "npm"],
-      "target": { "url": "http://127.0.0.1:4173/", "method": "GET", "ok_status_max": 499, "timeout_ms": 5000 },
+      "tools": [
+        "node",
+        "npm"
+      ],
+      "target": {
+        "url": "http://127.0.0.1:4173/",
+        "method": "GET",
+        "ok_status_max": 499,
+        "timeout_ms": 5000
+      },
       "requires_evidence": true,
-      "qa_reviewer": { "required": false }
+      "qa_reviewer": {
+        "required": false
+      }
     }
   },
   "test_cases": [

@@ -19,7 +19,7 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { ExecutionReport, ReportCase } from './report.js';
+import type { ExecutionReport, ReportCase, ReportCaseVisual } from './report.js';
 
 const XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8"?>';
 
@@ -109,6 +109,27 @@ function suiteErrorCases(report: ExecutionReport): SuiteErrorCase[] {
   return out;
 }
 
+/**
+ * Data-verification failures are counted in `summary.failed` but are not Test
+ * Cases, so a plain case count would make the JUnit counters disagree with the
+ * execution report. One synthetic failure entry per counted verification keeps
+ * `failures` equal to `summary.failed` without inventing a product defect.
+ */
+function suiteFailureCases(report: ExecutionReport): SuiteErrorCase[] {
+  const caseFailures = report.cases.filter((c) => c.status === 'FAIL').length;
+  const verificationFailures = Math.max(0, report.summary.failed - caseFailures);
+  const out: SuiteErrorCase[] = [];
+  for (let i = 0; i < verificationFailures; i += 1) {
+    out.push({
+      name: `DATA-VERIFICATION-FAIL-${i + 1}`,
+      classname: `${report.suite_id}.suite-level`,
+      type: 'DATA_VERIFICATION',
+      message: `Data verification failure ${i + 1} of ${verificationFailures}; details in data_verification.json`,
+    });
+  }
+  return out;
+}
+
 function autoHealingLine(c: ReportCase): string {
   if (!c.auto_healing) return '';
   try {
@@ -121,6 +142,20 @@ function autoHealingLine(c: ReportCase): string {
 /** Evidence and auto-healing context, emitted only when the model carries it. */
 function systemOut(c: ReportCase): string {
   const parts: string[] = [];
+  if (c.browser) parts.push(`browser: ${c.browser}`);
+  if (c.visual?.comparison) {
+    const v = c.visual.comparison;
+    parts.push(`visual_comparison.status: ${v.status}`);
+    parts.push(`visual_comparison.threshold: ${v.threshold}%`);
+    if (v.metrics) {
+      parts.push(`visual_comparison.diff_percentage: ${v.metrics.diff_percentage.toFixed(2)}%`);
+      parts.push(`visual_comparison.different_pixels: ${v.metrics.different_pixels}/${v.metrics.total_pixels}`);
+    }
+    if (v.error) parts.push(`visual_comparison.error: ${v.error}`);
+    if (v.diff_path) parts.push(`visual_comparison.diff: ${v.diff_path}`);
+    if (!c.visual.baseline_exists) parts.push(`visual_comparison.baseline: NO_BASELINE`);
+    else if (!c.visual.baseline_approved) parts.push(`visual_comparison.baseline: NOT_APPROVED`);
+  }
   if (c.evidence.length > 0) {
     parts.push(`evidence:\n${c.evidence.map((e) => `- ${e}`).join('\n')}`);
   }
@@ -138,8 +173,12 @@ function failureBody(c: ReportCase): string {
 
 function renderCase(report: ExecutionReport, c: ReportCase): string {
   const name = `${c.test_case_id} ${c.title}`.trim();
+  // M-07: in a consolidated matrix report the browser is part of the classname
+  // so a consumer can tell apart the same Test Case executed in each engine.
+  // Legacy reports (no browser) keep the original classname unchanged.
+  const classname = c.browser ? `${report.suite_id}.${c.browser}` : report.suite_id;
   const lines = [
-    `    <testcase classname="${escapeXml(report.suite_id)}" name="${escapeXml(name)}"${attr('file', c.spec || undefined)} time="${formatSeconds(c.duration_ms)}">`,
+    `    <testcase classname="${escapeXml(classname)}" name="${escapeXml(name)}"${attr('file', c.spec || undefined)} time="${formatSeconds(c.duration_ms)}">`,
   ];
 
   if (c.status === 'FAIL') {
@@ -166,6 +205,12 @@ function renderErrorCase(e: SuiteErrorCase): string {
     </testcase>`;
 }
 
+function renderFailureCase(e: SuiteErrorCase): string {
+  return `    <testcase classname="${escapeXml(e.classname)}" name="${escapeXml(e.name)}" time="0.000">
+      <failure type="${escapeXml(e.type)}" message="${escapeXml(firstLine(e.message))}">${escapeXml(e.message)}</failure>
+    </testcase>`;
+}
+
 function suiteProperties(report: ExecutionReport): string[] {
   const props: string[] = [
     property('run_id', report.run_id),
@@ -189,6 +234,43 @@ function suiteProperties(report: ExecutionReport): string[] {
   if (report.preflight.blocked_reasons && report.preflight.blocked_reasons.length > 0) {
     props.push(property('preflight.blocked_reasons', report.preflight.blocked_reasons.join(' | ')));
   }
+  const caseFailures = report.cases.filter((c) => c.status === 'FAIL').length;
+  if (report.summary.failed > caseFailures) {
+    props.push(property('data_verification.failures', String(report.summary.failed - caseFailures)));
+  }
+  // M-07: browser identity of a single-browser report and the consolidated
+  // matrix statuses. Additive: legacy reports keep their original properties.
+  if (report.browser) props.push(property('browser', report.browser));
+  if (report.browser_runs && report.browser_runs.length > 0) {
+    props.push(property('browsers', report.browser_runs.map((run) => run.browser).join(',')));
+    for (const run of report.browser_runs) {
+      props.push(property(`browser.${run.browser}.engine`, run.engine));
+      props.push(property(`browser.${run.browser}.status`, run.status));
+      props.push(property(`browser.${run.browser}.run_id`, run.run_id));
+    }
+  }
+  // M-08: visual comparison summary as suite properties.
+  if (report.visual_comparisons && report.visual_comparisons.length > 0) {
+    const matchCount = report.visual_comparisons.filter((c) => c.comparison?.status === 'MATCH').length;
+    const diffCount = report.visual_comparisons.filter((c) => c.comparison?.status === 'DIFF').length;
+    const noBaselineCount = report.visual_comparisons.filter((c) => c.comparison?.status === 'NO_BASELINE').length;
+    const errorCount = report.visual_comparisons.filter((c) => c.comparison?.status === 'INVALID_IMAGE' || c.comparison?.status === 'DIMENSION_MISMATCH').length;
+    props.push(property('visual_comparisons.total', String(report.visual_comparisons.length)));
+    props.push(property('visual_comparisons.match', String(matchCount)));
+    props.push(property('visual_comparisons.diff', String(diffCount)));
+    props.push(property('visual_comparisons.no_baseline', String(noBaselineCount)));
+    props.push(property('visual_comparisons.error', String(errorCount)));
+  }
+  // M-09: accessibility summary as suite properties.
+  if (report.a11y_scans && report.a11y_scans.length > 0) {
+    const passCount = report.a11y_scans.filter((s) => s.scan?.status === 'PASS').length;
+    const failCount = report.a11y_scans.filter((s) => s.scan?.status === 'FAIL').length;
+    const totalFindings = report.a11y_scans.reduce((n, s) => n + (s.scan?.total_findings ?? 0), 0);
+    props.push(property('a11y_scans.total', String(report.a11y_scans.length)));
+    props.push(property('a11y_scans.pass', String(passCount)));
+    props.push(property('a11y_scans.fail', String(failCount)));
+    props.push(property('a11y_scans.findings', String(totalFindings)));
+  }
   return props;
 }
 
@@ -198,9 +280,10 @@ function suiteProperties(report: ExecutionReport): string[] {
  */
 export function renderJUnitXml(report: ExecutionReport): string {
   const errorCases = suiteErrorCases(report);
-  const failures = report.cases.filter((c) => c.status === 'FAIL').length;
+  const failureCases = suiteFailureCases(report);
+  const failures = report.cases.filter((c) => c.status === 'FAIL').length + failureCases.length;
   const skipped = report.cases.filter((c) => c.status === 'BLOCKED' || c.status === 'SKIPPED').length;
-  const tests = report.cases.length + errorCases.length;
+  const tests = report.cases.length + errorCases.length + failureCases.length;
   const time = formatSeconds(report.duration_ms);
 
   const lines: string[] = [
@@ -213,6 +296,7 @@ export function renderJUnitXml(report: ExecutionReport): string {
   ];
 
   for (const c of report.cases) lines.push(renderCase(report, c));
+  for (const f of failureCases) lines.push(renderFailureCase(f));
   for (const e of errorCases) lines.push(renderErrorCase(e));
 
   lines.push('  </testsuite>', '</testsuites>', '');

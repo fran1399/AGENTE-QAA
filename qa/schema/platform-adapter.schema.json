@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Platform Adapter",
+  "description": "Contrato base para adaptadores de plataforma independientes del núcleo QA. Un adaptador implementa la conexión técnica con un servicio externo (Jira/Xray, Figma, base de datos, CloudWatch, GitLab, etc.). El adaptador no contiene lógica de negocio QA; solo traduce entre el protocolo externo y el modelo de datos de AGENTE-QAA.",
+  "type": "object",
+  "properties": {
+    "adapter_id": {
+      "type": "string",
+      "pattern": "^ADAPTER-[A-Za-z0-9._-]+$",
+      "description": "Identificador único del adaptador"
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "platform": {
+      "type": "string",
+      "enum": ["jira", "xray", "figma", "database", "cloudwatch", "gitlab", "other"],
+      "description": "Plataforma a la que se conecta este adaptador"
+    },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "description": { "type": "string", "minLength": 1 },
+    "connection_type": {
+      "type": "string",
+      "enum": ["mcp", "http", "sdk", "cli", "file"],
+      "description": "Tipo de conexión utilizada por el adaptador"
+    },
+    "endpoint": { "type": "string", "description": "URL o endpoint del servicio externo (sin credenciales)" },
+    "authentication": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["oauth", "api_key", "token", "basic", "none"] },
+        "credential_source": { "type": "string", "description": "Dónde se resuelven las credenciales (variable de entorno, secret manager, etc.). Nunca incluir valores reales." },
+        "required_scopes": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["type", "credential_source"]
+    },
+    "operations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "operation_id": { "type": "string" },
+          "name": { "type": "string" },
+          "type": { "type": "string", "enum": ["read", "write", "create", "update", "delete", "transition"] },
+          "human_approval_required": { "type": "boolean", "description": "Si true, esta operación requiere aprobación humana explícita antes de ejecutarse" },
+          "description": { "type": "string" }
+        },
+        "required": ["operation_id", "name", "type"]
+      },
+      "description": "Operaciones que el adaptador puede ejecutar"
+    },
+    "data_mapping": {
+      "type": "object",
+      "properties": {
+        "test_case_to_entity": { "type": "string", "description": "Cómo se mapea un Test Case de AGENTE-QAA a una entidad de la plataforma" },
+        "execution_to_entity": { "type": "string", "description": "Cómo se mapea una ejecución de QA a una entidad de la plataforma" },
+        "evidence_to_entity": { "type": "string", "description": "Cómo se mapea evidencia de QA a una entidad de la plataforma" }
+      },
+      "additionalProperties": true,
+      "description": "Mapeo de datos entre AGENTE-QAA y la plataforma externa"
+    },
+    "read_only_mode": { "type": "boolean", "description": "Si true, el adaptador solo permite operaciones de lectura" },
+    "created_at": { "type": "string" },
+    "updated_at": { "type": "string" },
+    "active": { "type": "boolean" }
+  },
+  "required": ["adapter_id", "name", "platform", "version", "description", "connection_type", "authentication", "operations"],
+  "additionalProperties": false
+}

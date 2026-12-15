@@ -43,7 +43,18 @@ REPO_ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 INDEX_FILE = os.path.join(SCHEMA_DIR, "index.json")
 
 # Directories that must never be treated as QA artifacts during discovery.
-DISCOVERY_EXCLUDE_DIRS = {"schema", "tools", "__pycache__", ".git", "node_modules"}
+# - schema/tools/__pycache__/.git/node_modules: infrastructure, not artifacts.
+# - .artifacts/.runs/.projects/.automation-intelligence/.baselines/.dist/generated:
+#   generated or runtime outputs (test runs, runner outputs, local stores,
+#   generated automations). They are not source-of-truth QA contracts and may
+#   contain legacy/transient JSON; validate them explicitly with --file when
+#   needed. This exclusion is scoped to discovery only (never hides source
+#   manifests under automation/manifests or qa/ source artifacts).
+DISCOVERY_EXCLUDE_DIRS = {
+    "schema", "tools", "__pycache__", ".git", "node_modules",
+    ".artifacts", ".runs", ".projects", ".automation-intelligence",
+    ".baselines", ".dist", "generated", ".pipeline",
+}
 DISCOVERY_EXCLUDE_FILES = {"index.json"}
 
 
@@ -429,6 +440,10 @@ class SchemaStore:
         return self.index.get("artifact_hints", {})
 
     @property
+    def signatures(self) -> List[Dict[str, Any]]:
+        return self.index.get("artifact_signatures", [])
+
+    @property
     def wrapper_hints(self) -> Dict[str, str]:
         return self.index.get("wrapper_hints", {})
 
@@ -630,6 +645,15 @@ def _read_json(path: str) -> Any:
 
 def detect_contract(data: Any, store: SchemaStore) -> Optional[str]:
     if isinstance(data, dict):
+        # Explicit signatures take precedence over generic wrapper hints: a
+        # suite manifest also contains a 'test_cases' array, but it is a
+        # definition-only runner artifact, not a wrapper of Test Case records.
+        for sig in store.signatures:
+            required = sig.get("required_keys", [])
+            excluded = sig.get("excluded_keys", [])
+            if (required and all(key in data for key in required)
+                    and not any(key in data for key in excluded)):
+                return sig.get("contract")
         for key, contract in store.wrapper_hints.items():
             if key in data and isinstance(data[key], list):
                 return contract
