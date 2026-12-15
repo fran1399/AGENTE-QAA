@@ -402,3 +402,19 @@ No se redujeron workers, no se desactivaron pruebas y cada corrida completa post
 - Sin cambios de codigo funcional en M-45.6 (solo `.gitignore`, workflow CI y docs).
 - Documentacion: `docs/M456-GIT-INVENTORY.md`, `M456-SECURITY-INVENTORY.md`, `M456-COMMIT-PLAN.md`, `M456-REPRODUCIBILITY.md`, `M456-CI-STRATEGY.md`, `M456-FINAL-REPORT.md`.
 - Estado honesto: **READY LOCAL** para publicacion; **READY REMOTE** solo tras commit+push autorizados y corrida CI real verde. **M-46 no iniciado.**
+---
+
+## 23. M-45.6.1 Publicacion controlada y primer CI remoto (2026-12-15)
+
+| Area | Estado | Evidencia |
+|---|---|---|
+| Backup pre-publicacion | **HECHO** | `Temp/opencode/qantera-backup-20261215-prepublication` (6748 archivos, 57.6 MB, hash verificado) |
+| Commit baseline | **PUBLICADO** | `a486c14` (427 archivos) en `origin/main`, push normal verificado por `ls-remote` |
+| Correccion CI | **PUBLICADO** | `73ca6c5` (2 archivos: timestamps monotonicos M-10 + overflow CSS movil) |
+| CI remoto job `test` | **PASS** | Run 49468288889 SUCCESS en 8m30s (tras corrida 1 roja por 2 fallos corregidos en raiz) |
+| CI remoto job `autonomous` | **NOT VERIFIED** | Manual-only; sin secreto `QAA_LLM_API_KEY` configurado en el repo |
+
+- URL commit baseline: https://github.com/fran1399/AGENTE-QAA/commit/a486c146655faefdd351b994ded08e20e4588eb9
+- URL CI verde: https://github.com/fran1399/AGENTE-QAA/actions/runs/49468288889 (artefactos: playwright-report, m27-real-runner-artifacts)
+- Escaneo pre-publicacion: 0 secretos reales en 560 archivos candidatos. `_full_suite_serial.json` excluido via `.gitignore`.
+- Estado honesto: **READY REMOTE** (publicacion + CI obligatorio verdes); autonomo remoto y externos siguen sin verificar. Sin tags/releases. **M-46 no iniciado.** Informe: `docs/M4561-FINAL-REPORT.md`.

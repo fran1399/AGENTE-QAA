@@ -497,6 +497,28 @@ flowchart LR
 
 ---
 
+## 25. Estado de ejecucion 2026-12-15 - M-45.6.1
+
+| Modulo | Estado | Que falta |
+|---|---|---|
+| M-45.6.1 Publicacion controlada y primer CI remoto | **READY REMOTE** | Job `autonomous` remoto (secreto + modelos del proveedor); resto de externos de M-45.7 |
+| M-46 | **NO INICIADO** | Fuera de alcance; requiere autorizacion explicita |
+
+### Evidencia
+
+- Commits publicados en `origin/main`: baseline `a486c14` (427 archivos) + correccion CI `73ca6c5` (2 archivos). Pushes normales verificados por `ls-remote`; sin force, sin tags/releases.
+- CI remoto: run 49468288889 **SUCCESS** (job `test` 8m30s; artefactos playwright-report y m27-real-runner). Corrida previa 49466876843 roja por 2 fallos reales (timestamp M-10 y overflow movil Linux) corregidos en raiz.
+- Backup externo pre-publicacion verificado (6748 archivos, hash coincidente). Escaneo de secretos: 0 hallazgos.
+- Informe: `docs/M4561-FINAL-REPORT.md`.
+
+### Proximos pasos
+
+1. Provisionar `QAA_LLM_API_KEY` (y mapeo de modelos si aplica) y despachar el job `autonomous` para verificarlo en remoto.
+2. M-45.7: sandbox de SO y externos minimos (KMS, IdP real, conectores autenticados, TLS de CA).
+3. M-46 solo con nueva autorizacion.
+
+---
+
 ## 24. Estado de ejecucion 2026-12-15 - M-45.6
 
 | Modulo | Estado | Que falta |
