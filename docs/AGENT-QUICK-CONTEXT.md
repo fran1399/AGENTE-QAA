@@ -1,7 +1,7 @@
 # AGENT QUICK CONTEXT (resumen operativo, ~1 página)
 
 **Producto:** QANTERA (`AGENTE-QAA`) — plataforma AI Quality Engineering multiagente en OpenCode.
-**Estado real:** M-01→M-45.8.4 completos en local; decisión vigente **READY LOCAL + EXTERNAL VALIDATION PENDING** (no RC, no production-ready). Serial reciente **651/651 PASS** (M-45.8.3); paralela condicionada por cuota/latencia del proveedor LLM.
+**Estado real:** M-01→M-45.8.5 consolidados y publicados en `origin/main` (`36b1365`, M-45.9); decisión vigente **READY LOCAL + CI REMOTE PASS + EXTERNAL VALIDATION PENDING** (no RC, no production-ready). Serial **651/651 PASS** (M-45.9, nuevo; histórico M-45.8.3 651/651); paralela M-45.9 651/651 PASS en segundo intento (primer intento con 1 flake `TEST_INFRASTRUCTURE` Firefox).
 
 ## Arquitectura esencial
 QA Core Python (`qa/`: contratos+preflight) · agentes/Skills `.opencode/` (16+17) · AgentRuntime `automation/agents/` · orquestador M-26 `automation/orchestration/` · runner M-27 `automation/runner/` · pipeline M-30 `automation/pipeline/` · API M-31 `automation/api/` · Dashboard M-32 `automation/dashboard/` · stores JSON por proyecto (M-10) · seguridad M-34 `automation/security/`.
@@ -33,7 +33,7 @@ QA Core Python (`qa/`: contratos+preflight) · agentes/Skills `.opencode/` (16+1
 | Resumen público | `README.md` |
 
 ## Misión siguiente
-**M-45.9** (publicar árbol actual + CI sobre él) — requiere autorización de publicación. Después M-46 (despliegue), M-47…M-51 según `ROADMAP-MAESTRO.md`.
+**M-45.9 completada** (2026-12-17): baseline publicada en `origin/main` (`36b1365`) y CI determinista verde (run `49988558125`); job autónomo `NOT VERIFIED` (sin `QAA_LLM_API_KEY`). Próximo paso: validaciones externas E-01..E-07 y reevaluar; M-46 solo con autorización explícita y externos validados; M-47…M-51 según `ROADMAP-MAESTRO.md` y `docs/M459-FINAL-REPORT.md`.
 
 ## Dependencias obligatorias de cualquier misión
 Leer su especificación completa · verificar `git status`/HEAD · no asumir que lo documentado coincide con el código · confirmar dependencias de misiones previas · registrar evidencias en `docs/`.

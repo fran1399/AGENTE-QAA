@@ -33,10 +33,11 @@ completo vive en los documentos referenciados; nada histórico fue borrado.
 | M-45.8.2 | Plan maestro: brechas G-01…G-15, dependencias E-01…E-09 |
 | M-45.8.3 | F-01 SigV4 resuelto; README/conteos; serial **651/651 PASS** |
 | M-45.8.4 | Decisión final: **READY LOCAL + EXTERNAL VALIDATION PENDING** (no RC ni PROD READY) |
+| M-45.9 | **READY LOCAL + CI REMOTE PASS + EXTERNAL VALIDATION PENDING**: baseline M-45.7.1→M-45.8.5 publicada en `origin/main` (`36b1365`) con CI determinista verde (run `49988558125`); job autónomo `NOT VERIFIED`; externos `NOT VERIFIED` |
 
 - **Evidencias:** informes por módulo en `docs/` (`M*-FINAL-REPORT.md`) y suites en `automation/tests/`.
 - **Limitaciones:** sin sandbox de SO efectivo en local, KMS/IdP/conectores/CA reales y CI autónomo remoto sin verificar; proveedor LLM free-tier con cuota/latencia variable.
-- **Pendientes inmediatos:** publicar el trabajo M-45.7.x→M-45.8.5 aún sin versionar (M-45.9), re-correr la paralela sin bloqueo de cuota, y las verificaciones externas.
+- **Pendientes inmediatos:** verificaciones externas (Docker daemon, KMS/HSM, IdP, conectores, CA/proxy) y secreto `QAA_LLM_API_KEY` para el job autónomo remoto; el trabajo M-45.7.x→M-45.8.5 ya fue publicado en M-45.9 (`36b1365`, CI run `49988558125`).
 
 ## C. Arquitectura vigente (resumen; detalle en `docs/M4581-ARCHITECTURE-REVIEW.md`)
 
@@ -75,7 +76,7 @@ completo vive en los documentos referenciados; nada histórico fue borrado.
 
 | Misión | Objetivo | Condiciones de inicio |
 |---|---|---|
-| **M-45.9** | Publicar el árbol actual (M-45.7.x→M-45.8.5) y obtener CI verde sobre él | **Autorización explícita de publicación**; backup externo renovado; revisión de cambios (sin secretos) |
+| **M-45.9** | Publicar el árbol actual (M-45.7.x→M-45.8.5) y obtener CI verde sobre él | **COMPLETADA** (2026-12-17): publicado `36b1365` + CI verde `49988558125`; externos y job autónomo `NOT VERIFIED`. Ver `docs/M459-FINAL-REPORT.md` |
 | **M-46** | Enterprise Release & Deployment | M-45.9 publicado; certificado CA + proxy + infraestructura de despliegue (E-05/E-06); opcional secreto CI para job autónomo (E-07) |
 | **M-47** | Multi-Tenant & Team Management | Baseline publicada; multi-tenant sobre M-34/M-42 |
 | **M-48** | Integrations & Ecosystem | Cuentas reales de conectores (E-04); base de M-45.13 |

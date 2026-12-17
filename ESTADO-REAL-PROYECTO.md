@@ -500,3 +500,20 @@ No se redujeron workers, no se desactivaron pruebas y cada corrida completa post
 - **M-45.8.3 (2026-12-16):** resueltos F-01 (CloudWatch SigV4 real, test que recalcula HMAC), F-02 (particion CI documentada) y F-03 (conteos README a 651). Serial **651/651 PASS**; paralela bloqueada por cuota LLM 429 (reset ~1h, clasificado ENVIRONMENT_BLOCKED, sin insistir). Docs: `docs/M4583-*.md`. Sin commits/push.
 - **M-45.8.4 (2026-12-16): `READY LOCAL + EXTERNAL VALIDATION PENDING`.** Validacion final: typecheck/builds PASS; serial 645 PASS + 3 FAIL LLM por cuota 429 (sonda: reset ~1.17h, ENVIRONMENT_BLOCKED); paralela no re-ejecutada por degradacion del proveedor. Decision y matriz en `docs/M4584-FINAL-REPORT.md` / `M4584-RELEASE-CANDIDATE-DECISION.md`. Sin commits/push.
 - **M-45.8.5 (2026-12-16):** continuidad documentada: `docs/PROJECT-CONTINUITY.md`, `docs/AGENT-QUICK-CONTEXT.md`, `docs/CONTEXT-MAINTENANCE-GUIDE.md`. Corregidas contradicciones factuales (AGENTS.md modelos→fuente real; README cifras de tests). Sin cambios de codigo. Siguiente mision recomendada: **M-45.9** (requiere autorizacion de publicacion).
+---
+
+## 29. M-45.9 Consolidacion de baseline, publicacion controlada y CI remoto (2026-12-17)
+
+| Area | Estado | Evidencia |
+|---|---|---|
+| Baseline publicada | **PUBLICADA** | `origin/main` en `36b13655c5c78b10e88d4416bd6a577996f23027` (3 commits: `2164d0d`, `119f05a`, `36b1365`); push normal, sin force/tags/releases |
+| Escaneo de secretos | **LIMPIO** | 614 archivos candidatos, 0 secretos reales; `.projects/`, `generated/`, `.api/`, `.security/` ignorados y sin trackear |
+| Validacion local | **PASS** | typecheck, 4 builds, health, audit:repo (1 informacional), npm audit 0 vuln, Python 59/48/14/14/12 + integracion 10, dirigidas M-45.7.x/45.8.x **53/53** |
+| Regresion | **PASS** | Sonda LLM 5.7s OK; serial **651/651 PASS** (12.3m); paralela intento 1: 646 PASS + 1 FAIL Firefox M-07 (`TEST_INFRASTRUCTURE`, aislado PASS 12.3s) + 4 DNR; paralela intento 2: **651/651 PASS** (5.5m) |
+| CI remoto sobre `36b1365` | **PASS** | Run `49988558125` SUCCESS (8m33s job `test`; `autonomous` skipped) — https://github.com/fran1399/AGENTE-QAA/actions/runs/49988558125 |
+| Job autonomo remoto | **NOT VERIFIED** | `QAA_LLM_API_KEY` no configurado (`gh secret list` vacio); job manual omitido por diseno |
+| Externos (Docker/KMS/IdP/conectores/CA) | **NOT VERIFIED** | Sin infraestructura/credenciales reales; sin mocks como evidencia |
+
+- Informes: `docs/M459-FINAL-REPORT.md`, `docs/M459-CI-RESULTS.md`, `docs/M459-PUBLICATION-TRACEABILITY.md`.
+- Se preservan las cifras historicas: serial 651/651 (M-45.8.3); ultimo cierre paralelo limpio 649/649 (M-45.7.6); M-45.8.4: 645 PASS + 3 bloqueados 429. La evidencia nueva de M-45.9 se registra aparte.
+- Estado honesto: **`READY LOCAL + CI REMOTE PASS + EXTERNAL VALIDATION PENDING`** — no Release Candidate, no Production Ready, no Enterprise Ready definitivo. **M-46 no iniciado.** Siguiente paso: validar externos E-01..E-07 y reevaluar con nueva autorizacion.

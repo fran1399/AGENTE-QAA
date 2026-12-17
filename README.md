@@ -9,9 +9,9 @@
 [![CI](https://github.com/fran1399/AGENTE-QAA/actions/workflows/ci.yml/badge.svg)](https://github.com/fran1399/AGENTE-QAA/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> **Estado real (verificado):** plataforma completa y consolidada hasta **M-45.6.1**.
-> Local: typecheck, builds y regresión serial **651/651 PASS** (M-45.8.3); paralela condicionada por latencia/cuota del proveedor LLM (último cierre limpio 649/649, M-45.7.6).
-> Remoto: baseline publicada en `main` y **CI de GitHub Actions en verde** (job determinista).
+> **Estado real (verificado):** plataforma completa y consolidada hasta **M-45.8.5**, publicada en `origin/main` (`36b1365`, M-45.9).
+> Local: typecheck, builds y regresión serial **651/651 PASS** (M-45.9 y M-45.8.3); paralela M-45.9 **651/651 PASS** (segundo intento, tras 1 flake `TEST_INFRASTRUCTURE` en Firefox bajo carga); histórico condicionado por latencia/cuota del proveedor LLM (último cierre limpio 649/649, M-45.7.6).
+> Remoto: baseline publicada en `main` y **CI de GitHub Actions en verde** (job determinista, run `49988558125` sobre `36b1365`).
 > Pendiente de validación externa: KMS/HSM, IdP/SSO/MFA reales, conectores autenticados,
 > certificado TLS de CA y el job autónomo remoto (requiere secreto del proveedor LLM).
 > Sandbox de agentes: proveedor Docker fail-closed implementado (M-45.7.1), pero el
@@ -359,11 +359,12 @@ Cada ejecución real produce artefactos verificables en disco:
 
 **Verificado hoy**
 
-- Suite local: serial **651/651 PASS** (M-45.8.3). Paralela condicionada por el proveedor LLM gratuito (flakes clasificados `TEST_INFRASTRUCTURE`; último cierre limpio 649/649 en M-45.7.6; pasada M-45.8.4: 645 PASS + 3 bloqueados por cuota 429 + 3 no ejecutados).
+- Suite local M-45.9: serial **651/651 PASS** (12.3m); paralela **651/651 PASS** en segundo intento (5.5m; primer intento con 646 PASS + 1 flake de infraestructura Firefox M-07, aislado PASS + 4 no ejecutados). Histórico: serial 651/651 (M-45.8.3); último cierre paralelo limpio 649/649 (M-45.7.6); pasada M-45.8.4: 645 PASS + 3 bloqueados por cuota 429. Ver `docs/M459-FINAL-REPORT.md`.
 - **CI remoto en verde** en GitHub Actions (job determinista): corridas
-  [49468288889](https://github.com/fran1399/AGENTE-QAA/actions/runs/49468288889) y
-  [49469599676](https://github.com/fran1399/AGENTE-QAA/actions/runs/49469599676).
-- Baseline publicada en `main` (`a486c14` + corrección `73ca6c5` + docs `e96e438`).
+  [49468288889](https://github.com/fran1399/AGENTE-QAA/actions/runs/49468288889),
+  [49469599676](https://github.com/fran1399/AGENTE-QAA/actions/runs/49469599676) y
+  [49988558125](https://github.com/fran1399/AGENTE-QAA/actions/runs/49988558125) (M-45.9, sobre `36b1365`).
+- Baseline publicada en `main`: `a486c14` + `73ca6c5` + `e96e438`; baseline M-45.7.1→M-45.8.5 en `2164d0d` + `119f05a` + `36b1365` (M-45.9).
 
 **Implementado con limitaciones**
 

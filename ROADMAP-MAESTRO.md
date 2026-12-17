@@ -667,3 +667,27 @@ flowchart LR
 > **Cierre M-45.7.6:** serial **649/649** y paralela **649/649 PASS** sobre el arbol M-45.7.x (la paralela previa de M-45.7.5 tuvo 1 fail de latencia LLM con PASS aislado). Detalle en `docs/M4576-VALIDATION.md`.
 > **M-45.8.3 (2026-12-16):** F-01 SigV4 CloudWatch resuelto (probe firmado real); F-02/F-03 cerrados. Serial 651/651 PASS; paralela bloqueada por cuota 429 (reset ~1h, sin reintentos). Siguiente paso recomendado: re-correr paralela tras el reset y ejecutar M-45.9 (publicacion) cuando se autorice.
 > **M-45.8.1 + M-45.8.2 (2026-12-16):** auditoria integral `READY WITH CONDITIONS` y plan maestro de cierre publicados en `docs/M4581-*` y `docs/M4582-*` (brechas G-01..G-15, dependencias E-01..E-08, secuencia M-45.9→M-46→M-45.10-13→M-47 con M-46..M-51 conservados). Siguiente paso recomendado: **M-45.9** (publicar baseline + CI sobre este arbol), requiere autorizacion.
+
+---
+
+## 31. Estado de ejecucion 2026-12-17 - M-45.9 (consolidacion y publicacion)
+
+| Modulo | Estado | Que falta |
+|---|---|---|
+| M-45.9 Consolidacion de baseline, publicacion controlada y CI remoto | **READY LOCAL + CI REMOTE PASS + EXTERNAL VALIDATION PENDING** | Externos E-01..E-07 (daemon Docker, KMS/HSM, IdP, conectores, CA/proxy, secreto CI) |
+| M-46 | **NO INICIADO** | Solo con autorizacion explicita y externos criticos validados |
+
+### Evidencia
+
+- 62 entradas pendientes (M-45.7.1 -> M-45.8.5) auditadas, escaneadas (0 secretos reales) y publicadas en origin/main via 3 commits normales: `2164d0d` (M-45.7.1), `119f05a` (M-45.7.2-M-45.7.5), `36b13655c5c78b10e88d4416bd6a577996f23027` (docs M-45.7.6-M-45.8.5).
+- Validacion local M-45.9: typecheck, builds, health, audit:repo (1 informacional), npm audit 0 vuln, Python unit+integration OK, dirigidas 53/53; serial **651/651 PASS** (12.3m); paralela intento 1 con 1 flake `TEST_INFRASTRUCTURE` (Firefox M-07, aislado PASS) y intento 2 **651/651 PASS** (5.5m).
+- CI remoto sobre `36b1365`: run `49988558125` SUCCESS (job `test` 8m33s; `autonomous` skipped por diseno). Job autonomo remoto: **NOT VERIFIED** (`QAA_LLM_API_KEY` no configurado).
+- Externos Docker/KMS/IdP/conectores/TLS: **NOT VERIFIED** (sin infraestructura/credenciales reales; sin mocks como evidencia).
+- Cifras historicas preservadas: serial 651/651 M-45.8.3; ultimo cierre paralelo limpio 649/649 M-45.7.6; M-45.8.4 645 PASS + 3 bloqueados 429.
+- Informes: `docs/M459-FINAL-REPORT.md`, `docs/M459-CI-RESULTS.md`, `docs/M459-PUBLICATION-TRACEABILITY.md`.
+
+### Proximos pasos
+
+1. Provisionar y validar externos: E-01/E-06 (host Docker + despliegue), luego E-02/E-03/E-04/E-05 y E-07 (secreto CI).
+2. Reevaluar el estado con evidencia real; recien entonces considerar RC/M-46.
+3. M-46 solo con autorizacion explicita. No declarar Release Candidate ni Production Ready mientras los externos sigan NOT VERIFIED.
