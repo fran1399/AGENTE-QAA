@@ -28,6 +28,7 @@ import { ContinuousQualityService } from '../quality/continuous-quality-service.
 import { EvaluationService } from '../evaluation/evaluation-service.js';
 import { AuditService } from '../audit/audit-service.js';
 import { AgentRuntimeService } from '../agents/agent-runtime.js';
+import { resolveSandboxPolicy } from '../agents/sandbox-provider.js';
 import { AgentRuntimeTaskExecutor } from '../agents/agent-runtime-executor.js';
 import { EnterpriseIntegrationService } from '../integrations/enterprise/enterprise-service.js';
 import { VisualCatalogService } from '../catalog/visual-catalog.js';
@@ -734,6 +735,7 @@ export class ProjectApiServices {
       repoRoot: this.options.repoRoot,
       agents: this.missions.registry,
       ...(process.env.OPENCODE_BIN ? { opencodeBin: process.env.OPENCODE_BIN } : {}),
+      sandboxPolicy: resolveSandboxPolicy(),
       onEvent: (event) => this.observability.emit({
         project_id: event.project_id,
         event_type: event.event_type,

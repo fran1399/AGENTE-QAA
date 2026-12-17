@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { join, resolve } from 'node:path';
 
 import type { AgentRegistry } from '../orchestration/agent-selector.js';
+import { createSandboxProvider, resolveSandboxPolicy, SandboxUnavailableError, type SandboxHandle, type SandboxPolicy, type SandboxProvider } from './sandbox-provider.js';
 
 export type AgentTaskState = 'CREATED' | 'QUEUED' | 'RUNNING' | 'WAITING_APPROVAL' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
 
@@ -61,10 +62,13 @@ export interface AgentRuntimeOptions {
   opencodePrefixArgs?: string[];
   timeoutMs?: number;
   maxOutputBytes?: number;
+  /** M-45.7.1: politica/proveedor de sandbox (defecto: local explicito no aislado). */
+  sandboxPolicy?: SandboxPolicy;
+  sandboxProvider?: SandboxProvider;
   onEvent?: (event: { project_id: string; event_type: string; severity: 'INFO' | 'MEDIUM' | 'HIGH'; status: string; metadata: Record<string, unknown> }) => void;
 }
 
-interface RunningProcess { child: ReturnType<typeof spawn>; taskId: string; prompt: string; kill: () => void }
+interface RunningProcess { child: ReturnType<typeof spawn>; taskId: string; prompt: string; kill: () => void; sandboxHandle?: SandboxHandle; sandboxProvider?: SandboxProvider }
 
 function now(): string { return new Date().toISOString(); }
 
@@ -248,15 +252,30 @@ export class AgentRuntimeService {
     ];
     const started = Date.now();
     const { env: childEnv, removed: removedEnv } = buildAgentEnvironment();
-    // M-45.3: directorio temporal propio por tarea (TMP/TEMP/TMPDIR del hijo),
-    // creado antes del spawn y eliminado al cerrar el proceso. Es aislamiento
-    // parcial de escrituras temporales; NO es un sandbox de SO (ver docs M45).
-    const taskTempDir = join(resolve(this.options.rootDir), 'task-temps', taskId);
-    mkdirSync(taskTempDir, { recursive: true });
-    const childEnvWithTemp: NodeJS.ProcessEnv = { ...childEnv, TEMP: taskTempDir, TMP: taskTempDir, TMPDIR: taskTempDir };
-    const cleanupTemp = (): void => {
-      try { rmSync(taskTempDir, { recursive: true, force: true }); } catch { /* best effort */ }
-    };
+    // M-45.7.1: sandbox por proveedor (local explicito no aislado por defecto;
+    // docker fail-closed si se exige y no hay daemon). El proveedor prepara
+    // el TMP por tarea (local) o el contenedor efimero (docker).
+    const sandboxPolicy = this.options.sandboxPolicy ?? resolveSandboxPolicy();
+    const sandboxProvider = this.options.sandboxProvider ?? createSandboxProvider(sandboxPolicy);
+    let sandboxHandle: SandboxHandle;
+    try {
+      sandboxHandle = sandboxProvider.prepare(
+        { taskId, projectId: this.options.projectId, rootDir: this.options.rootDir, repoRoot: this.options.repoRoot },
+        sandboxPolicy,
+        childEnv,
+      );
+    } catch (error) {
+      if (error instanceof SandboxUnavailableError) {
+        this.update(taskId, (task) => {
+          task.events.push({ at: now(), type: 'sandbox_blocked', summary: error.message });
+        });
+        this.fail(taskId, error.message, null, started);
+        return;
+      }
+      throw error;
+    }
+    const childEnvWithTemp: NodeJS.ProcessEnv = { ...childEnv, TEMP: sandboxHandle.tmpDir, TMP: sandboxHandle.tmpDir, TMPDIR: sandboxHandle.tmpDir };
+    const cleanupTemp = (): void => sandboxProvider.cleanup(sandboxHandle);
     this.update(taskId, (task) => {
       task.state = 'RUNNING';
       task.started_at = now();
@@ -266,6 +285,7 @@ export class AgentRuntimeService {
         type: 'env_scrubbed',
         summary: `Variables sensibles no heredadas al agente: ${removedEnv.join(', ') || 'ninguna'}.`,
       });
+      task.events.push({ at: now(), type: 'sandbox_prepared', summary: `Sandbox ${sandboxProvider.id} (${sandboxHandle.isolated ? 'aislado' : 'NO aislado - modo local explicito'}); tmp por tarea; red=${sandboxPolicy.network ?? 'n/a'}.` });
     });
     try {
       this.options.onEvent?.({
@@ -281,7 +301,8 @@ export class AgentRuntimeService {
     await new Promise<void>((resolvePromise) => {
       let child: ReturnType<typeof spawn>;
       try {
-        child = spawn(bin, args, { cwd: this.options.repoRoot, env: childEnvWithTemp, windowsHide: true, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
+        const wrapped = sandboxProvider.wrapCommand(sandboxHandle, sandboxPolicy, bin, args, childEnvWithTemp);
+        child = spawn(wrapped.bin, wrapped.args, { cwd: wrapped.cwd || this.options.repoRoot, env: wrapped.env, windowsHide: true, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
       } catch (error) {
         cleanupTemp();
         this.fail(taskId, `No se pudo iniciar runtime: ${error instanceof Error ? error.message : String(error)}`, null, started);
@@ -297,7 +318,7 @@ export class AgentRuntimeService {
         setTimeout(() => { try { child.kill('SIGKILL'); } catch { /* noop */ } }, 3000).unref?.();
       }, this.timeoutMs);
       timer.unref?.();
-      this.running.set(taskId, { child, taskId, prompt, kill: () => { try { child.kill('SIGTERM'); } catch { /* noop */ } } });
+      this.running.set(taskId, { child, taskId, prompt, sandboxHandle, sandboxProvider, kill: () => { try { child.kill('SIGTERM'); } catch { /* noop */ } } });
 
       const append = (text: string): void => {
         if (stdout.length < this.maxOutputBytes) stdout += text.slice(0, this.maxOutputBytes - stdout.length);
@@ -370,6 +391,7 @@ export class AgentRuntimeService {
       throw new AgentRuntimeError('CONFLICT', 'La tarea no esta en ejecucion en este proceso.', 409);
     }
     running.kill();
+    try { running.sandboxProvider?.onCancel(running.sandboxHandle as SandboxHandle); } catch { /* best effort: el kill del hijo ya ocurrio */ }
     this.running.delete(taskId);
     this.fullPrompts.delete(taskId);
     const task = this.update(taskId, (t) => {
