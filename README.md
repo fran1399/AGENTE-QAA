@@ -10,11 +10,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 > **Estado real (verificado):** plataforma completa y consolidada hasta **M-45.6.1**.
-> Local: typecheck, builds y regresión **620/620 PASS** (serial y paralela).
+> Local: typecheck, builds y regresión serial **651/651 PASS** (M-45.8.3); paralela condicionada por latencia/cuota del proveedor LLM (último cierre limpio 649/649, M-45.7.6).
 > Remoto: baseline publicada en `main` y **CI de GitHub Actions en verde** (job determinista).
 > Pendiente de validación externa: KMS/HSM, IdP/SSO/MFA reales, conectores autenticados,
 > certificado TLS de CA y el job autónomo remoto (requiere secreto del proveedor LLM).
-> Sin sandbox de sistema operativo para agentes (aislamiento parcial, ver [Seguridad](#seguridad)).
+> Sandbox de agentes: proveedor Docker fail-closed implementado (M-45.7.1), pero el
+> aislamiento real en contenedor está **NOT VERIFIED** (sin daemon en el entorno de
+> desarrollo); por defecto rige el modo local explícito no aislado (ver [Seguridad](#seguridad)).
 > Detalle completo y honesto en [Estado actual y limitaciones](#estado-actual).
 
 **Navegación:** [Qué es](#que-es) · [Capacidades](#capacidades) · [Tres modos operativos](#tres-modos) · [Arquitectura](#arquitectura) · [Equipo multiagente](#equipo) · [Skills](#skills) · [Módulos y evolución](#modulos) · [Stack](#stack) · [Instalación](#instalacion) · [Comandos](#comandos) · [Integraciones](#integraciones) · [Seguridad](#seguridad) · [Reportes y evidencia](#reportes) · [Estado actual](#estado-actual) · [Documentación](#documentacion) · [Roadmap](#roadmap) · [Contribución y licencia](#contribucion)
@@ -322,10 +324,10 @@ credenciales de mínimo privilegio de un servicio autorizado, `testConnection` c
   presupuestos y aprobaciones humanas para acciones sensibles.
 - **Transporte/navegador:** TLS opcional en API/Dashboard (HSTS solo sobre TLS), CSP
   estricta del Dashboard, CORS por allow-list, rate limiting, token solo en memoria.
-- **Límites honestos (no resueltos):** **sin sandbox de sistema operativo** (Docker/VM
+- **Límites honestos (no resueltos):** **proveedor Docker fail-closed implementado pero aislamiento real NOT VERIFIED (sin daemon en el entorno)** (Docker/VM
   pendiente; el agente corre como el usuario del servidor y su confinamiento depende del
   allowlist de herramientas de OpenCode), sin KMS/HSM externo, sin IdP/SSO/MFA interactivo
-  (solo librería cliente OIDC+PKCE probada en local), sin conectores autenticados.
+  (flujo OIDC+PKCE integrado y probado contra IdP local firmado; login interactivo contra IdP real pendiente), sin conectores autenticados.
 
 ---
 
@@ -357,7 +359,7 @@ Cada ejecución real produce artefactos verificables en disco:
 
 **Verificado hoy**
 
-- Suite local completa **620/620 PASS** (serial y paralela, M-44.1/M-45).
+- Suite local: serial **651/651 PASS** (M-45.8.3). Paralela condicionada por el proveedor LLM gratuito (flakes clasificados `TEST_INFRASTRUCTURE`; último cierre limpio 649/649 en M-45.7.6; pasada M-45.8.4: 645 PASS + 3 bloqueados por cuota 429 + 3 no ejecutados).
 - **CI remoto en verde** en GitHub Actions (job determinista): corridas
   [49468288889](https://github.com/fran1399/AGENTE-QAA/actions/runs/49468288889) y
   [49469599676](https://github.com/fran1399/AGENTE-QAA/actions/runs/49469599676).
@@ -365,7 +367,7 @@ Cada ejecución real produce artefactos verificables en disco:
 
 **Implementado con limitaciones**
 
-- Agentes sin **sandbox de sistema operativo**: aislamiento parcial (env scrubbing +
+- Agentes: proveedor Docker fail-closed implementado (sin daemon aqui); por defecto modo local explicito no aislado (env scrubbing +
   TMP por tarea); sin límites de CPU/memoria/red del SO.
 - **Proveedor LLM free-tier** como dependencia de los modos manual/autónomo: cuota y
   latencia variables (hubo ventana de degradación a ~330s/llamada el 2026-12-14).
@@ -414,7 +416,7 @@ Cada ejecución real produce artefactos verificables en disco:
 Según [`ROADMAP-MAESTRO.md`](ROADMAP-MAESTRO.md) (sin módulos aprobados nuevos):
 
 1. **Job autónomo remoto:** provisionar `QAA_LLM_API_KEY` (y mapeo de modelos) y verificar el job `autonomous` por dispatch manual.
-2. **Sandbox de runtime** con Docker/VM (CPU/memoria/red/filesystem por tarea).
+2. **Verificar el sandbox Docker** contra un daemon real (construir la imagen `qantera/agent-runtime` y correr la suite m4571 contra Docker).
 3. **Externos mínimos verificables:** 1 KMS, 1 IdP OIDC real con login, 2–3 conectores autenticados con evidencia, TLS de CA detrás del proxy.
 4. Recién entonces reevaluar `READY FOR CANDIDATE`. M-46 solo con nueva autorización.
 
@@ -434,7 +436,7 @@ QANTERA is an evidence-first, multi-agent AI Quality Engineering platform: a Pyt
 (contracts/preflight), specialized OpenCode agents coordinated by `qa-lead`, a real
 Playwright runner and M-30 pipeline behind a versioned API, and a visual Dashboard/Studio
 for projects, suites, cases, executions, evidence and insights. Locally verified
-(620/620 tests, serial and parallel) and published with green GitHub Actions CI for the
-deterministic suite. Honest pending items: no OS sandbox for agents yet, no external
+(651 tests; serial 651/651 PASS, parallel gated by the free LLM provider quota) and published with green GitHub Actions CI for the
+deterministic suite. Honest pending items: Docker sandbox provider implemented but real container isolation not yet verified (no daemon here), no external
 KMS/IdP/connector authentication verified, and the remote autonomous CI job still
 requires a provider secret. See [Estado actual y limitaciones](#estado-actual).

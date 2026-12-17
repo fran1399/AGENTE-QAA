@@ -90,18 +90,10 @@ For any important finding/decision:
 
 Use `INSUFFICIENT_EVIDENCE`, `BLOCKED`, or `NOT_VERIFIED` when appropriate.
 
-## Models (Baseline - Free)
+## Models (per-agent, real files)
 
+Each agent declares its own `model:` in `.opencode/agents/<agent>.md` (16 agents: qa-lead + 15 specialists). That file inventory is the source of truth; do not duplicate a static list here (it went stale when the catalog grew).
 Check availability with `opencode models`. Do not invent model IDs.
-
-- qa-lead: opencode/nemotron-3.5-super-vl-free
-- test-designer: opencode/nemotron-3.5-super-vl-free
-- exploratory-qa: opencode/mimo-v2.6-flash-free
-- risk-analyst: opencode/nemotron-3.5-super-vl-free
-- test-executor: opencode/nemotron-3.5-super-vl-free
-- test-data: opencode/nemotron-3.5-super-vl-free
-- bug-analyst: opencode/nemotron-3.5-super-vl-free
-- qa-reviewer: opencode/longcat-2.5-preview-free
 
 ## Security
 

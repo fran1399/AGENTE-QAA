@@ -419,3 +419,84 @@ No se redujeron workers, no se desactivaron pruebas y cada corrida completa post
 - Escaneo pre-publicacion: 0 secretos reales en 560 archivos candidatos. `_full_suite_serial.json` excluido via `.gitignore`.
 - Estado honesto: **READY REMOTE** (publicacion + CI obligatorio verdes); autonomo remoto y externos siguen sin verificar. Sin tags/releases. **M-46 no iniciado.** Informe: `docs/M4561-FINAL-REPORT.md`.
 - **M-45.6.2 (2026-12-15):** README publico redisenado y publicado (`b48e544`, CI run 49470957976 SUCCESS; README remoto verificado via API). Validacion: 32 enlaces relativos OK, 18 comandos reales, 16 agentes, 17 skills, 0 secretos. Informe: `docs/M4562-README-REPORT.md`.
+---
+
+## 24. M-45.7.1 Sandbox real y aislamiento de procesos (2026-12-15)
+
+| Area | Estado | Evidencia |
+|---|---|---|
+| Proveedor Docker fail-closed | **READY LOCAL (sin daemon)** | `DockerSandboxProvider`: sin daemon la tarea NO se ejecuta (evento `sandbox_blocked`, test m4571.2) |
+| Aislamiento real en contenedor | **NOT VERIFIED** | Entorno sin Docker/Podman/WSL; cableado probado con docker falso (tests 3-4), no aislamiento real |
+| Modo local explicito | **READY LOCAL** | Defecto declarado no aislado: scrub M-43 + TMP por tarea con limpieza (tests 5-6) |
+| Regresion | **626/626 serial y paralela PASS** | Incluye autonomos reales; dirigidas runtime 11/11 |
+
+- Nuevas: `m4571-sandbox.spec.ts` **6/6 PASS**. Sin commits/push en esta tarea (working tree; `main` remoto sigue en `df6b65a`).
+- Documentacion: `docs/M4571-SECURITY-AUDIT.md`, `M4571-VALIDATION.md`, `M4571-FINAL-REPORT.md`.
+- Estado honesto: **PARTIAL** — sandbox implementado y fail-closed verificado; falta verificar contra daemon real (M-45.7.2). **M-45.7.2/M-46 no iniciados.**
+---
+
+## 25. M-45.7.2 Gestión empresarial de secretos, KMS/HSM y rotación (2026-12-15)
+
+| Area | Estado | Evidencia |
+|---|---|---|
+| Envelope encryption (DEK por secreto) | **READY LOCAL** | `security/envelope-crypto.ts`: AES-256-GCM doble nivel, formato v2 aditivo, lectura v1/v2 |
+| Rotación / migración v1→v2 | **READY LOCAL** | Re-envoltura sin tocar ciphertext; revocación guardada (tests m4572.1–3) |
+| Backend local (LOCAL_FILE/ENV) | **READY LOCAL** | Único verificado; desarrollo (KEK en el host) |
+| KMS/HSM externo | **NOT VERIFIED** | `KmsCliBackend` fail-closed; sin CLIs (aws/az/gcloud/vault ausentes) ni credenciales |
+| Aislamento/migracion | **READY LOCAL** | Vaults por proyecto separados; compatibilidad historica verificada |
+
+- Nuevas: `m4572-key-management.spec.ts` **6/6 PASS**. Dirigidas enterprise/claves: **38/38 PASS**.
+- Suites: **632/632 serial y 632/632 paralela PASS**. Typecheck/build API PASS.
+- Documentacion: `docs/M4572-KEY-MANAGEMENT.md`, `M4572-SECURITY-VALIDATION.md`, `M4572-FINAL-REPORT.md`. Sin commits/push en esta tarea.
+- Estado honesto: **PARTIAL** (externo KMS/HSM sin verificar). **M-45.7.3/M-46 no iniciados.**
+---
+
+## 26. M-45.7.3 Identidad empresarial: OIDC, SSO y MFA (2026-12-15)
+
+| Area | Estado | Evidencia |
+|---|---|---|
+| Flujo OIDC (discovery, PKCE, JWKS rotado) | **READY LOCAL** | `security/identity-service.ts` + rutas `/auth/oidc/*`; login con sesion M-34 (test m4573.1) |
+| Validacion criptografica y negativos | **READY LOCAL** | state/nonce/issuer/audience/firma/expiracion/verifier rechazados tipados (test m4573.2) |
+| MFA delegado al IdP | **READY LOCAL (politica)** | `require_mfa` exige evidencia `amr`/`acr` del token; sin evidencia → 403 (test m4573.4) |
+| RBAC/interseccion sin escalamiento | **READY LOCAL** | JIT nunca admin; usuario local conserva roles por interseccion (tests m4573.1/6) |
+| SSO/MFA contra IdP real | **NOT VERIFIED** | Sin proveedor/credenciales en el entorno; arnes local firmado no es un IdP real |
+| Compatibilidad local | **READY LOCAL** | Sin OIDC: rutas 503 y auth local M-34 intacta (test m4573.5); logout/revocacion reusados |
+
+- Nuevas: `m4573-oidc-identity.spec.ts` **6/6 PASS**. Dirigidas identidad/seguridad: **51/51 PASS**.
+- Suites: **638/638 serial y 638/638 paralela PASS**. Typecheck/build API PASS.
+- Documentacion: `docs/M4573-IDENTITY-ARCHITECTURE.md`, `M4573-IDENTITY-VALIDATION.md`, `M4573-FINAL-REPORT.md`. Sin commits/push en esta tarea.
+- Estado honesto: **PARTIAL** (externo IdP sin verificar). **M-45.7.4/M-46 no iniciados.**
+---
+
+## 28. M-45.7.6 Auditoria integral y cierre M-45.7 (2026-12-15)
+
+| Area | Estado | Evidencia |
+|---|---|---|
+| Trazabilidad M-45.7.1→45.7.5 | **READY LOCAL** | `docs/M4576-SECURITY-TRACEABILITY.md`: 20 controles contra codigo+prueba |
+| Seguridad integral | **READY LOCAL + externos NOT VERIFIED** | `docs/M4576-SECURITY-AUDIT.md`: sin criticos activos en local; altos residuales externos (sandbox real, KMS, IdP, conectores, CA) |
+| Regresion | **649/649 serial y 649/649 paralela PASS** (cierre M-45.7.6; la paralela previa de M-45.7.5 tuvo 1 fail de latencia LLM, PASS aislado) | `docs/M4576-VALIDATION.md` |
+| CI remoto | **Job determinista PASS** (runs hasta `df6b65a`); autonomo NOT VERIFIED | Trabajo M-45.7.x aun sin versionar (restriccion de cada tarea) |
+
+- Estado honesto al cierre de M-45.7: **READY LOCAL + EXTERNAL VALIDATION PENDING** — no `READY FOR CANDIDATE` ni `PRODUCTION READY`. Informe: `docs/M4576-FINAL-REPORT.md`. **M-45.8/M-46 no iniciados.**
+---
+
+## 27. M-45.7.4 Integraciones empresariales con autenticación real (2026-12-15)
+
+| Area | Estado | Evidencia |
+|---|---|---|
+| Probes HTTP autenticados | **READY LOCAL** | Headers desde vault (Bearer/PRIVATE-TOKEN/x-figma-token/x-api-key); 2xx→AUTHENTICATED, 401/403 rechazado, 429 BLOCKED, 5xx error (tests m4574.2–3) |
+| SSRF guard | **READY LOCAL** | Esquema/credenciales/hosts privados bloqueados; loopback permitido (test m4574.4) |
+| Aislamiento/revocacion | **READY LOCAL** | Secreto de A no resuelve en B; `revoke` borra vault (test m4574.5) |
+| Bases de datos (5) | **Implementado, sin autenticar** | Probe TCP honesto: alcanzable ≠ autenticado (test m4574.6) |
+| Servicios reales (10) | **NOT VERIFIED** | Sin credenciales en el entorno; ningun conector operativo contra su proveedor |
+
+- Nuevas: `m4574-connectors.spec.ts` **6/6 PASS**. Dirigidas enterprise: **52/52 PASS** (2 expectativas historicas actualizadas al comportamiento autenticado).
+- Suites: **644/644 serial y 644/644 paralela PASS**. Typecheck/build API PASS.
+- Documentacion: `docs/M4574-CONNECTOR-SECURITY-MATRIX.md`, `M4574-INTEGRATION-VALIDATION.md`, `M4574-FINAL-REPORT.md`. Sin commits/push en esta tarea.
+- Estado honesto: **PARTIAL** (externos sin verificar). **M-45.7.5/M-46 no iniciados.**
+- **M-45.8.2 (2026-12-16): COMPLETA como planificacion** (tras completarse M-45.8.1): matriz unica G-01..G-15, prioridades P0-P3, secuencia M-45.9→M-46→45.10-13→M-47, dependencias externas E-01..E-08 y criterios RC por estado. Docs: `docs/M4582-GAP-ANALYSIS.md`, `M4582-RELEASE-PLAN.md`, `M4582-EXTERNAL-DEPENDENCIES.md`, `M4582-FINAL-REPORT.md` (la nota WAITING_DEPENDENCY previa queda superada por M-45.8.1).
+- **M-45.8.1 (2026-12-16): COMPLETA — `READY WITH CONDITIONS`.** Auditoria integral de solo lectura (60 specs, 219 rutas, 16 agentes, 17 skills): local 649/649 en ambas suites (evidencia M-45.7.6); CRITICAL: arbol M-45.7.x sin versionar; HIGH externos NOT VERIFIED (Docker/KMS/IdP/conectores/TLS/CI sobre este arbol). Informes: `docs/M4581-RELEASE-CANDIDATE-AUDIT.md`, `M4581-ARCHITECTURE-REVIEW.md`, `M4581-QUALITY-REVIEW.md`, `M4581-OPERATIONAL-REVIEW.md`, `M4581-FINAL-REPORT.md`. Con esto, **M-45.8.2 queda desbloqueada** para ejecutarse.
+- **M-45.8.2 reemision (2026-12-16):** con M-45.8.1 ya completo, se reemitieron los 4 documentos del plan incorporando origenes M-43/M-44/M-45/M-45.6 (matriz G-01..G-15 deduplicada, P0-P3, secuencia M-45.9→M-46→45.10-13→M-47, dependencias E-01..E-09 con proveedor/permisos/validacion). Sin cambios de codigo ni de estado.
+- **M-45.8.3 (2026-12-16):** resueltos F-01 (CloudWatch SigV4 real, test que recalcula HMAC), F-02 (particion CI documentada) y F-03 (conteos README a 651). Serial **651/651 PASS**; paralela bloqueada por cuota LLM 429 (reset ~1h, clasificado ENVIRONMENT_BLOCKED, sin insistir). Docs: `docs/M4583-*.md`. Sin commits/push.
+- **M-45.8.4 (2026-12-16): `READY LOCAL + EXTERNAL VALIDATION PENDING`.** Validacion final: typecheck/builds PASS; serial 645 PASS + 3 FAIL LLM por cuota 429 (sonda: reset ~1.17h, ENVIRONMENT_BLOCKED); paralela no re-ejecutada por degradacion del proveedor. Decision y matriz en `docs/M4584-FINAL-REPORT.md` / `M4584-RELEASE-CANDIDATE-DECISION.md`. Sin commits/push.
+- **M-45.8.5 (2026-12-16):** continuidad documentada: `docs/PROJECT-CONTINUITY.md`, `docs/AGENT-QUICK-CONTEXT.md`, `docs/CONTEXT-MAINTENANCE-GUIDE.md`. Corregidas contradicciones factuales (AGENTS.md modelos→fuente real; README cifras de tests). Sin cambios de codigo. Siguiente mision recomendada: **M-45.9** (requiere autorizacion de publicacion).

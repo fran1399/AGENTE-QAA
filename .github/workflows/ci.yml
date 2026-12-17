@@ -74,6 +74,11 @@ jobs:
 
       # Demo suites/matrix are already covered by the Playwright suite above
       # (demo-web/demo-api specs and browser matrix tests); not repeated here.
+      #
+      # M-45.8.3 (F-02): la latencia LLM bajo paralelismo (timeouts de tarea 120s)
+      # solo se observo en la suite paralela completa. La particion vigente es la
+      # mitigacion: job determinista obligatorio + job autonomous manual acotado.
+      # No se modifican timeouts de producto (120s por tarea M-26) ni expectativas.
 
       - name: Upload M-30 pipeline artifacts
         if: always()

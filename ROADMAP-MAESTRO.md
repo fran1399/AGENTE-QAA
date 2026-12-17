@@ -541,4 +541,129 @@ flowchart LR
 2. Observar CI remoto (job `test` verde con artefactos); provisionar `QAA_LLM_API_KEY` y despachar `autonomous`.
 3. Con evidencia remota: declarar el estado que corresponda y planificar M-45.7 (sandbox de SO + externos minimos). M-46 solo con nueva autorizacion.
 
+---
+
+## 26. Estado de ejecucion 2026-12-15 - M-45.7.1
+
+| Modulo | Estado | Que falta |
+|---|---|---|
+| M-45.7.1 Sandbox real, aislamiento de procesos y ejecucion segura | **PARTIAL** | Verificar contra daemon Docker real (construir imagen `qantera/agent-runtime` y correr suite m4571 con binario real) |
+| M-45.7.2 | **NO INICIADO** | Fuera de alcance de esta tarea |
+| M-46 | **NO INICIADO** | Fuera de alcance; requiere autorizacion explicita |
+
+### Evidencia
+
+- Proveedor `DockerSandboxProvider` integrado al runtime existente (`automation/agents/sandbox-provider.ts`): efimero, limites CPU/memoria/PIDs, red `none` por defecto, read-only + tmpfs, usuario no privilegiado, sin socket Docker; `LocalSandboxProvider` explicito no aislado por defecto.
+- Pruebas nuevas m4571 **6/6 PASS** (args Docker, fail-closed sin daemon, cableado con docker falso, cancelacion `docker rm -f`, local explicito, recuperacion tras reinicio).
+- Dirigidas runtime/executor/consolidacion **11/11 PASS**; typecheck/builds PASS.
+- Suites completas: **626/626 serial** (11.3m) y **626/626 paralela** (5.3m), sin fallos.
+- Sin commits/push en esta tarea (working tree sobre `df6b65a` remoto).
+
+### Proximos pasos
+
+1. En un host con Docker: construir `qantera/agent-runtime` (OpenCode CLI + Node) y validar aislamiento real (red none, limites, filesystem, limpieza de huerfanos).
+2. Decidir politica por defecto en despliegues con daemon (`docker` fail-closed).
+3. M-45.7.2 solo con nueva autorizacion. M-46 solo con nueva autorizacion.
+
+---
+
+## 27. Estado de ejecucion 2026-12-15 - M-45.7.2
+
+| Modulo | Estado | Que falta |
+|---|---|---|
+| M-45.7.2 Gestion empresarial de secretos, KMS/HSM y rotacion | **PARTIAL** | KMS/HSM real verificado (adaptar CLI por proveedor + credenciales); sandbox Docker real sigue NOT VERIFIED |
+| M-45.7.3 | **NO INICIADO** | Fuera de alcance de esta tarea |
+| M-46 | **NO INICIADO** | Fuera de alcance; requiere autorizacion explicita |
+
+### Evidencia
+
+- Envelope (`security/envelope-crypto.ts`): DEK por secreto envuelta por KEK versionada; v1 legacy se lee y migra al rotar; revocacion guardada intacta.
+- Pruebas nuevas m4572 **6/6 PASS**; dirigidas enterprise/claves **38/38 PASS**; typecheck/build API PASS.
+- Suites completas: **632/632 serial** (11.9m) y **632/632 paralela** (4.9m), sin fallos.
+- KMS por CLI: fail-closed sin binario (aws/az/gcloud/vault ausentes en el entorno) → **NOT VERIFIED**, nunca simulado como real.
+- Sin commits/push en esta tarea (working tree sobre `df6b65a`).
+
+### Proximos pasos
+
+1. Con credenciales KMS de minimo privilegio: adaptar/validar `KmsCliBackend` contra un proveedor real (wrap/unwrap + auditoria del proveedor) y recien entonces cerrar el externo.
+2. Verificacion del sandbox Docker contra daemon real (imagen `qantera/agent-runtime`), pendiente de M-45.7.1.
+3. M-45.7.3/M-46 solo con nueva autorizacion.
+
+---
+
+## 28. Estado de ejecucion 2026-12-15 - M-45.7.3
+
+| Modulo | Estado | Que falta |
+|---|---|---|
+| M-45.7.3 Identidad empresarial: OIDC, SSO y MFA | **PARTIAL** | IdP real verificado (registro de app + credenciales + MFA del proveedor); refresh tokens; boton OIDC en Dashboard cuando exista IdP |
+| M-45.7.4 | **NO INICIADO** | Fuera de alcance de esta tarea |
+| M-46 | **NO INICIADO** | Fuera de alcance; requiere autorizacion explicita |
+
+### Evidencia
+
+- `IdentityService` OIDC sobre sesiones M-34 existentes: discovery/JWKS cacheados, PKCE, state de un solo uso, interseccion de roles sin escalamiento y MFA por evidencia del token.
+- Pruebas nuevas m4573 **6/6 PASS** (login+replay+logout, 7 negativos, rotacion JWKS, MFA, sin-OIDC 503 con local intacta, JIT/anti-escalamiento).
+- Dirigidas identidad/seguridad **51/51 PASS**; typecheck/build API PASS.
+- Suites completas: **638/638 serial** (11.6m) y **638/638 paralela** (6.2m), sin fallos.
+- Sin commits/push en esta tarea (working tree sobre `df6b65a`).
+
+### Proximos pasos
+
+1. Elegir/provisionar un IdP real (registro de app, redirect_uri, client_secret por env, grupos reales) y verificar login+MFA de punta a punta.
+2. Cablear refresh tokens si el producto los requiere y boton de login OIDC en el Dashboard.
+3. M-45.7.4/M-46 solo con nueva autorizacion.
+
+---
+
+## 29. Estado de ejecucion 2026-12-15 - M-45.7.4
+
+| Modulo | Estado | Que falta |
+|---|---|---|
+| M-45.7.4 Integraciones empresariales con autenticacion real | **PARTIAL** | Cuentas reales de minimo privilegio por proveedor + operacion de solo lectura verificada por conector; SigV4 para CloudWatch real |
+| M-45.7.5 | **NO INICIADO** | Fuera de alcance de esta tarea |
+| M-46 | **NO INICIADO** | Fuera de alcance; requiere autorizacion explicita |
+
+### Evidencia
+
+- Probes HTTP autenticados desde el vault envelope (contexto `resolveSecret` cableado en test/health): Jira Bearer, GitLab PRIVATE-TOKEN, Figma x-figma-token, CloudWatch x-api-key, GitHub Bearer (probe local).
+- SSRF guard sobre URLs HTTP (privados/internal/credenciales embebidas bloqueados; loopback permitido).
+- Pruebas nuevas m4574 **6/6 PASS**; dirigidas enterprise **52/52 PASS**; typecheck/build API PASS.
+- Suites completas: **644/644 serial** (11.2m) y **644/644 paralela** (5.7m), sin fallos.
+- Sin credenciales de proveedores en el entorno → los 10 conectores quedan **NOT VERIFIED** externamente. Sin commits/push en esta tarea (working tree sobre `df6b65a`).
+
+### Proximos pasos
+
+1. Proveer cuentas/tenants de prueba autorizados por conector prioritario (jira-xray, gitlab, github-actions) y registrar `testConnection` verificado + una operacion de solo lectura como evidencia.
+2. CloudWatch: firma SigV4 real si se requiere AWS; bases de datos: probe con autenticacion de aplicacion si se requiere mas que TCP.
+3. M-45.7.5/M-46 solo con nueva autorizacion.
+
+---
+
+## 30. Estado de ejecucion 2026-12-15 - M-45.7.6 (cierre de auditoria M-45.7)
+
+| Modulo | Estado | Que falta |
+|---|---|---|
+| M-45.7.6 Auditoria integral, regresion y cierre M-45.7 | **READY LOCAL + EXTERNAL VALIDATION PENDING** | Externos: daemon Docker verificado, KMS/HSM real, IdP real, conectores autenticados, CA/proxy reales; versionar el trabajo M-45.7.x |
+| M-45.8 | **NO INICIADO** | Fuera de alcance; requiere autorizacion explicita |
+| M-46 | **NO INICIADO** | Fuera de alcance; requiere autorizacion explicita |
+
+### Evidencia
+
+- Matriz de 20 controles con estado PASS/NOT VERIFIED y riesgo residual: `docs/M4576-SECURITY-TRACEABILITY.md`.
+- Auditoria de seguridad por area (14 areas): `docs/M4576-SECURITY-AUDIT.md` — sin criticos activos en local.
+- Regresion de la serie M-45.7.x: seriales limpias 626→632→638→644→649 PASS; paralelas limpias salvo la de M-45.7.5 (en segundo plano al redactar el cierre).
+- CI remoto determinista verde sobre `df6b65a`; el trabajo M-45.7.x sigue sin versionar por restriccion de cada tarea.
+
+### Proximos pasos (recomendacion M-45.8)
+
+1. Versionar y publicar el trabajo M-45.7.x (commit(s) + push autorizados) y obtener CI verde sobre ese arbol.
+2. Verificar contra infraestructura real, en orden: Docker (sandbox) → KMS/HSM → IdP → conectores prioritarios → CA/proxy.
+3. Recien entonces reevaluar `READY FOR CANDIDATE`. M-45.8/M-46 solo con nueva autorizacion.
+> **M-45.8.4 (2026-12-16): decision `READY LOCAL + EXTERNAL VALIDATION PENDING`** (no RC): serial de validacion con 3 fails solo por cuota LLM 429 (reset ~1.17h, clasificados ENVIRONMENT_BLOCKED; paralela no re-ejecutada por degradacion). Siguiente paso recomendado: **M-45.9** (publicar este arbol + CI sobre el + re-correr paralela tras el reset), requiere autorizacion.
+> **M-45.8.5 (2026-12-16):** continuidad/compactacion documentada (`docs/PROJECT-CONTINUITY.md`, `AGENT-QUICK-CONTEXT.md`, `CONTEXT-MAINTENANCE-GUIDE.md`). Una sesion nueva puede retomar leyendo 1-3 documentos. M-45.9 sigue siendo la siguiente mision (requiere autorizacion de publicacion).
+
 > **M-44.1 (2026-12-14):** cuota recuperada y autonomos aislados PASS; serial 614/614 PASS; paralela aun bloqueada por latencia degradada del proveedor gratuito (330s/llamada). M-44 sigue **PARTIAL** solo por esa dependencia externa; al normalizarse la latencia, repetir la paralela cierra el modulo sin tocar codigo.
+> **M-45.8.2 reemision (2026-12-16):** plan maestro reemitido con origenes M-43/M-44/M-45/M-45.6 incorporados (G-01..G-15, E-01..E-09 con proveedor/permisos/validacion, criterios RC por estado). La secuencia M-45.9→M-46→M-45.10-13→M-47 se mantiene; M-46 no iniciado.
+> **Cierre M-45.7.6:** serial **649/649** y paralela **649/649 PASS** sobre el arbol M-45.7.x (la paralela previa de M-45.7.5 tuvo 1 fail de latencia LLM con PASS aislado). Detalle en `docs/M4576-VALIDATION.md`.
+> **M-45.8.3 (2026-12-16):** F-01 SigV4 CloudWatch resuelto (probe firmado real); F-02/F-03 cerrados. Serial 651/651 PASS; paralela bloqueada por cuota 429 (reset ~1h, sin reintentos). Siguiente paso recomendado: re-correr paralela tras el reset y ejecutar M-45.9 (publicacion) cuando se autorice.
+> **M-45.8.1 + M-45.8.2 (2026-12-16):** auditoria integral `READY WITH CONDITIONS` y plan maestro de cierre publicados en `docs/M4581-*` y `docs/M4582-*` (brechas G-01..G-15, dependencias E-01..E-08, secuencia M-45.9→M-46→M-45.10-13→M-47 con M-46..M-51 conservados). Siguiente paso recomendado: **M-45.9** (publicar baseline + CI sobre este arbol), requiere autorizacion.
