@@ -6,7 +6,7 @@
  * Una configuracion o un mock NO prueban una conexion real.
  */
 import {
-  createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID,
+  createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID,
 } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createConnection } from 'node:net';
@@ -14,6 +14,7 @@ import { join, resolve } from 'node:path';
 
 import type { IntegrationManager } from '../integration-manager.js';
 import { LocalKeyProvider, type KeyProvider, type KeyVersionInfo } from '../../security/key-provider.js';
+import { EnvelopeCipher, LocalKekBackend, type EnvelopeEntry } from '../../security/envelope-crypto.js';
 
 export type EnterpriseState =
   | 'NOT_CONFIGURED' | 'CONFIGURED' | 'BLOCKED' | 'CONNECTING' | 'CONNECTED'
@@ -97,7 +98,7 @@ export interface ProbeResult {
 export type ConnectorProbe = (
   connector: EnterpriseConnector,
   config: Record<string, unknown>,
-  context: { hasSecret: (name: string) => boolean; secretNames: string[] },
+  context: { hasSecret: (name: string) => boolean; secretNames: string[]; resolveSecret?: (name: string) => string | null },
 ) => Promise<ProbeResult>;
 
 interface EnterpriseStateFile {
@@ -110,7 +111,7 @@ interface EnterpriseStateFile {
 
 interface VaultFile {
   version: 1;
-  entries: Record<string, Record<string, { iv: string; tag: string; ciphertext: string; key_version: number }>>;
+  entries: Record<string, Record<string, EnvelopeEntry>>;
 }
 
 export class EnterpriseIntegrationError extends Error {
@@ -167,19 +168,17 @@ class CredentialVault {
     renameSync(temp, this.file);
   }
 
-  private encrypt(value: string): { iv: string; tag: string; ciphertext: string; key_version: number } {
-    const keyVersion = this.provider.activeVersion();
-    const iv = randomBytes(12);
-    const cipher = createCipheriv('aes-256-gcm', this.provider.getKey(keyVersion), iv);
-    const ciphertext = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
-    return { iv: iv.toString('base64'), tag: cipher.getAuthTag().toString('base64'), ciphertext: ciphertext.toString('base64'), key_version: keyVersion };
+  envelope(): EnvelopeCipher {
+    return new EnvelopeCipher(new LocalKekBackend(this.provider), this.provider);
   }
 
-  private decrypt(entry: { iv: string; tag: string; ciphertext: string; key_version?: number }): string {
-    const keyVersion = entry.key_version ?? this.provider.activeVersion();
-    const decipher = createDecipheriv('aes-256-gcm', this.provider.getKey(keyVersion), Buffer.from(entry.iv, 'base64'));
-    decipher.setAuthTag(Buffer.from(entry.tag, 'base64'));
-    return Buffer.concat([decipher.update(Buffer.from(entry.ciphertext, 'base64')), decipher.final()]).toString('utf8');
+  private encrypt(value: string): EnvelopeEntry {
+    return this.envelope().encrypt(value);
+  }
+
+  private decrypt(entry: EnvelopeEntry): string {
+    const normalized: EnvelopeEntry = { ...entry, key_version: entry.key_version ?? this.provider.activeVersion() };
+    return this.envelope().decrypt(normalized);
   }
 
   set(connectorId: string, name: string, value: string): void {
@@ -219,9 +218,9 @@ class CredentialVault {
     const fromVersions = new Set<number>();
     for (const group of Object.values(data.entries)) {
       for (const [name, entry] of Object.entries(group)) {
-        const plaintext = this.decrypt(entry);
         if ((entry.key_version ?? targetVersion) !== targetVersion) fromVersions.add(entry.key_version ?? targetVersion);
-        group[name] = this.encrypt(plaintext);
+        // M-45.7.2: re-envoltura de DEK (v2) o migracion v1→v2; el dato no se re-cifra si ya es v2.
+        group[name] = this.envelope().rewrap({ ...entry, key_version: entry.key_version ?? targetVersion } as EnvelopeEntry);
         reencrypted += 1;
       }
     }
@@ -255,15 +254,168 @@ function tcpProbe(host: string, port: number, timeoutMs: number): Promise<ProbeR
   });
 }
 
-async function httpProbe(url: string, timeoutMs: number): Promise<ProbeResult> {
-  const started = Date.now();
+/**
+ * M-45.7.4: validacion de destino de red antes de cualquier request autenticado.
+ * Bloquea esquemas no http(s), credenciales embebidas y hostnames claramente
+ * internos/privados salvo loopback explicito (127.0.0.1/localhost, util en
+ * desarrollo/tests contra servicios locales). Esto NO sustituye una politica
+ * de egress por despliegue; documenta el riesgo residual en la matriz.
+ */
+export function assertSafeConnectorUrl(rawUrl: string): URL {
+  let url: URL;
   try {
-    const response = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(timeoutMs), redirect: 'manual' });
+    url = new URL(rawUrl);
+  } catch {
+    throw new Error(`URL de conector invalida: ${rawUrl}`);
+  }
+  if (!['http:', 'https:'].includes(url.protocol)) throw new Error(`Esquema no permitido en conector: ${url.protocol}`);
+  if (url.username || url.password) throw new Error('La URL del conector no debe contener credenciales embebidas');
+  const host = url.hostname.toLowerCase();
+  const isLoopback = host === '127.0.0.1' || host === 'localhost' || host === '::1' || host.startsWith('127.');
+  const isPrivate = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)
+    || host.endsWith('.local') || host.endsWith('.internal') || host === 'metadata.google.internal';
+  if (isPrivate && !isLoopback) {
+    throw new Error(`Destino de red privado/internal no permitido por SSRF guard: ${host}`);
+  }
+  return url;
+}
+
+/** Headers de autenticacion por familia, solo desde secretos del vault (nunca de config). */
+function hmacHex(key: Buffer | string, data: string): Buffer {
+  return createHmac('sha256', key).update(data, 'utf8').digest();
+}
+
+/**
+ * M-45.8.3 (F-01): firma AWS SigV4 (GET, service `logs`) para CloudWatch.
+ * Sin secretos hardcodeados: access key y secret vienen del vault envelope.
+ * Devuelve headers completos (Authorization + X-Amz-Date + token host).
+ */
+export function signCloudWatchRequest(input: {
+  url: string;
+  region: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  sessionToken?: string | null;
+  now?: Date;
+}): Record<string, string> {
+  const url = new URL(input.url);
+  const now = input.now ?? new Date();
+  const amzDate = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const dateStamp = amzDate.slice(0, 8);
+  const payloadHash = createHash('sha256').update('', 'utf8').digest('hex');
+  const headers: Record<string, string> = {
+    host: url.host,
+    'x-amz-date': amzDate,
+    'x-amz-target': 'Logs_20140328.DescribeLogGroups',
+    'content-type': 'application/x-amz-json-1.1',
+  };
+  if (input.sessionToken) headers['x-amz-security-token'] = input.sessionToken;
+  const sortedHeaderNames = Object.keys(headers).sort();
+  const canonicalHeaders = sortedHeaderNames.map((name) => `${name}:${headers[name]}\n`).join('');
+  const signedHeaders = sortedHeaderNames.join(';');
+  const canonicalRequest = ['GET', url.pathname || '/', '', canonicalHeaders, signedHeaders, payloadHash].join('\n');
+  const scope = `${dateStamp}/${input.region}/logs/aws4_request`;
+  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, createHash('sha256').update(canonicalRequest, 'utf8').digest('hex')].join('\n');
+  const kDate = hmacHex(`AWS4${input.secretAccessKey}`, dateStamp);
+  const kRegion = hmacHex(kDate, input.region);
+  const kService = hmacHex(kRegion, 'logs');
+  const kSigning = hmacHex(kService, 'aws4_request');
+  const signature = hmacHex(kSigning, stringToSign).toString('hex');
+  return {
+    ...headers,
+    authorization: `AWS4-HMAC-SHA256 Credential=${input.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
+  };
+}
+
+export function authHeadersForConnector(
+  family: string,
+  resolveSecret: (name: string) => string | null,
+): Record<string, string> {
+  const headers: Record<string, string> = { accept: 'application/json' };
+  if (family === 'JIRA') {
+    const token = resolveSecret('JIRA_API_TOKEN');
+    if (token) headers.authorization = `Bearer ${token}`;
+  } else if (family === 'GITLAB') {
+    const token = resolveSecret('GITLAB_API_TOKEN');
+    if (token) headers['PRIVATE-TOKEN'] = token;
+  } else if (family === 'FIGMA') {
+    const token = resolveSecret('FIGMA_API_TOKEN');
+    if (token) headers['x-figma-token'] = token;
+  } else if (family === 'GITHUB') {
+    const token = resolveSecret('GITHUB_TOKEN');
+    if (token) headers.authorization = `Bearer ${token}`;
+  } else if (family === 'CLOUDWATCH') {
+    // M-45.8.3 (F-01): CloudWatch autentica con SigV4, no con x-api-key.
+    // La firma se calcula en `signCloudWatchRequest` (probe dedicado); aqui solo
+    // se marca que hay credenciales para que el probe use la via firmada.
+    const key = resolveSecret('CLOUDWATCH_ACCESS_KEY');
+    if (key) headers['x-amz-access-key-id'] = key;
+  }
+  return headers;
+}
+
+async function httpProbe(
+  url: string,
+  timeoutMs: number,
+  options: { headers?: Record<string, string>; authenticated?: boolean; fetchFn?: typeof fetch } = {},
+): Promise<ProbeResult> {
+  const started = Date.now();
+  const doFetch = options.fetchFn ?? fetch;
+  try {
+    const response = await doFetch(url, {
+      method: 'GET',
+      headers: options.headers ?? { accept: 'application/json' },
+      signal: AbortSignal.timeout(timeoutMs),
+      redirect: 'manual',
+    });
+    const duration = Date.now() - started;
+    if (options.authenticated) {
+      if (response.status === 401 || response.status === 403) {
+        return {
+          success: false,
+          authenticated: false,
+          verified: false,
+          observed: `Autenticacion rechazada (HTTP ${response.status})`,
+          error: `HTTP ${response.status} — credenciales invalidas o permisos insuficientes`,
+          evidence: [`GET ${url}`, `status=${response.status}`, `duration_ms=${duration}`],
+        };
+      }
+      if (response.status === 429) {
+        return {
+          success: false,
+          authenticated: false,
+          verified: false,
+          blocked: true,
+          observed: 'Rate limit del proveedor (HTTP 429)',
+          error: 'HTTP 429 — respetar Retry-After/backoff del proveedor',
+          evidence: [`GET ${url}`, `status=429`, `duration_ms=${duration}`],
+        };
+      }
+      if (response.status >= 500) {
+        return {
+          success: false,
+          authenticated: false,
+          verified: false,
+          observed: `Error del proveedor (HTTP ${response.status})`,
+          error: `HTTP ${response.status}`,
+          evidence: [`GET ${url}`, `status=${response.status}`, `duration_ms=${duration}`],
+        };
+      }
+      return {
+        success: true,
+        authenticated: response.status >= 200 && response.status < 300,
+        verified: false,
+        observed: response.status >= 200 && response.status < 300
+          ? `HTTP ${response.status} con autenticacion aceptada`
+          : `HTTP ${response.status} alcanzable (sin autenticacion verificable)`,
+        evidence: [`GET ${url}`, `status=${response.status}`, `duration_ms=${duration}`],
+      };
+    }
     return {
       success: true,
       verified: false,
       observed: `HTTP ${response.status} alcanzable; autenticacion no verificada`,
-      evidence: [`GET ${url}`, `status=${response.status}`, `duration_ms=${Date.now() - started}`],
+      evidence: [`GET ${url}`, `status=${response.status}`, `duration_ms=${duration}`],
     };
   } catch (error) {
     return {
@@ -296,7 +448,7 @@ export class EnterpriseIntegrationService {
     );
     this.vault = new CredentialVault(this.rootDir, this.keyProvider);
     this.now = options.now ?? nowIso;
-    this.probe = options.probe ?? (async (connector, config) => this.defaultProbe(connector, config));
+    this.probe = options.probe ?? (async (connector, config, context) => this.defaultProbe(connector, config, context));
     this.retries = options.retries ?? 2;
     this.timeoutMs = options.timeoutMs ?? 3000;
   }
@@ -604,7 +756,7 @@ export class EnterpriseIntegrationService {
         attempts += 1;
         const probeResult = await this.probe(connector, connection.config, {
           hasSecret: (name) => this.vault.has(connectorId, name),
-          secretNames: this.vault.names(connectorId),
+          secretNames: this.vault.names(connectorId), resolveSecret: (name) => this.vault.resolve(connectorId, name),
         });
         lastProbe = probeResult;
         if (!probeResult.success && !probeResult.blocked) throw new Error(probeResult.error ?? probeResult.observed);
@@ -655,7 +807,7 @@ export class EnterpriseIntegrationService {
     if (connection.state === 'REVOKED') return this.publicConnection(connection);
     const result = await this.probe(connector, connection.config, {
       hasSecret: (name) => this.vault.has(connectorId, name),
-      secretNames: this.vault.names(connectorId),
+      secretNames: this.vault.names(connectorId), resolveSecret: (name) => this.vault.resolve(connectorId, name),
     }).catch((error): ProbeResult => ({ success: false, verified: false, observed: 'Health check fallo', error: error instanceof Error ? error.message : String(error), evidence: [] }));
     const latest = this.read();
     const target = latest.connections[connectorId];
@@ -712,6 +864,8 @@ export class EnterpriseIntegrationService {
       health: this.keyProvider.health(),
       versions: this.keyProvider.listVersions(),
       encrypted_secret_count: this.vault.count(),
+      envelope: this.vault.envelope().health(),
+      note_envelope: 'Escrituras v2 con DEK por secreto envuelta por la KEK versionada; lectura v1/v2; rotacion por re-envoltura (migra v1). El modo KMS externo (KmsCliBackend) no esta verificado en este entorno.',
       note: this.keyProvider.external
         ? 'Proveedor externo inyectado; su disponibilidad real depende del servicio.'
         : 'Proveedor local de referencia. KMS/HSM externo NO VERIFICADO.',
@@ -780,7 +934,11 @@ export class EnterpriseIntegrationService {
     };
   }
 
-  private async defaultProbe(connector: EnterpriseConnector, config: Record<string, unknown>): Promise<ProbeResult> {
+  private async defaultProbe(
+    connector: EnterpriseConnector,
+    config: Record<string, unknown>,
+    context?: { hasSecret: (name: string) => boolean; resolveSecret?: (name: string) => string | null },
+  ): Promise<ProbeResult> {
     const missingConfig = this.validateConfig(connector, config);
     const missingSecrets = this.validateSecrets(connector);
     if (missingConfig.length || missingSecrets.length) {
@@ -790,6 +948,9 @@ export class EnterpriseIntegrationService {
       const host = String(config.host ?? '');
       const port = Number(config.port);
       if (!host || !Number.isInteger(port)) return { success: false, verified: false, observed: 'Host/puerto invalidos', error: 'host y port son obligatorios', evidence: [] };
+      // TCP (bases de datos): el destino es host:puerto configurado por el
+      // operador; el guard SSRF aplica a URLs HTTP (ver abajo). Un destino
+      // inalcanzable se reporta como ERROR con intentos, nunca como PASS.
       return await tcpProbe(host, port, this.timeoutMs);
     }
     if (connector.family === 'GITHUB') {
@@ -797,6 +958,35 @@ export class EnterpriseIntegrationService {
     }
     const url = String(config.base_url ?? config.url ?? config.server_url ?? '');
     if (!url) return { success: false, verified: false, observed: 'URL no configurada', error: 'base_url/url es obligatorio para el probe', evidence: [] };
-    return await httpProbe(url, this.timeoutMs);
+    let parsed: URL;
+    try {
+      parsed = assertSafeConnectorUrl(url);
+    } catch (error) {
+      return { success: false, verified: false, blocked: true, observed: 'Destino no permitido (SSRF guard)', error: error instanceof Error ? error.message : String(error), evidence: [] };
+    }
+    const resolveSecret = context?.resolveSecret ?? (() => null);
+    if (connector.family === 'CLOUDWATCH') {
+      const accessKeyId = resolveSecret('CLOUDWATCH_ACCESS_KEY');
+      const secretAccessKey = resolveSecret('CLOUDWATCH_SECRET_KEY');
+      const sessionToken = resolveSecret('CLOUDWATCH_SESSION_TOKEN');
+      if (!accessKeyId || !secretAccessKey) {
+        return { success: false, verified: false, blocked: true, observed: 'Credenciales CloudWatch incompletas (se requiere access key + secret para SigV4)', error: 'Faltan CLOUDWATCH_ACCESS_KEY/CLOUDWATCH_SECRET_KEY en el vault', evidence: [] };
+      }
+      const region = String(config.region ?? 'us-east-1');
+      const signed = signCloudWatchRequest({
+        url: parsed.toString(),
+        region,
+        accessKeyId,
+        secretAccessKey,
+        sessionToken,
+      });
+      return await httpProbe(parsed.toString(), this.timeoutMs, {
+        headers: { ...signed, accept: 'application/json' },
+        authenticated: true,
+      });
+    }
+    const headers = authHeadersForConnector(connector.family, resolveSecret);
+    const hasAuthHeader = Object.keys(headers).some((h) => !['accept'].includes(h.toLowerCase()) && h.toLowerCase() !== 'x-amz-access-key-id');
+    return await httpProbe(parsed.toString(), this.timeoutMs, { headers, authenticated: hasAuthHeader });
   }
 }

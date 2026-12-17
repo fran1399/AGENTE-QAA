@@ -1,0 +1,46 @@
+# QANTERA — despliegue de referencia (M-45.7.5). EJEMPLO: requiere certificados
+# reales y secretos por entorno (nunca en el repo). Sin proxy, la API exige
+# `profile: production` + `tls` en su config (fail-closed, M-45.7.5).
+services:
+  proxy:
+    image: nginx:1.27-alpine
+    ports:
+      - "443:443"
+      - "80:80"
+    volumes:
+      - ./docs/M43-REVERSE-PROXY.example.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${TLS_CERT_DIR:-./certs}:/etc/ssl/qantera:ro
+    depends_on:
+      - api
+      - dashboard
+    restart: unless-stopped
+
+  api:
+    build: .
+    command: ["node", "automation/.dist/api/cli.js", "--config", "/data/api/api.config.production.json"]
+    environment:
+      QAA_INTEGRATION_MASTER_KEY: ${QAA_INTEGRATION_MASTER_KEY:?definir en el entorno, nunca en el repo}
+    volumes:
+      - qantera-api-data:/data/api
+      - qantera-projects:/app/automation/.api/projects
+    expose:
+      - "3000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  dashboard:
+    build: .
+    command: ["node", "automation/.dist/dashboard/server.js", "--host", "0.0.0.0", "--port", "3100"]
+    volumes:
+      - qantera-projects:/app/automation/.api/projects:ro
+    expose:
+      - "3100"
+    restart: unless-stopped
+
+volumes:
+  qantera-api-data:
+  qantera-projects:

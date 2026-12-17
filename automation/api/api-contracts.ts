@@ -227,6 +227,15 @@ export interface ApiServerConfig {
     key_path: string;
     ca_path?: string;
   };
+  /**
+   * M-45.7.5: perfil de despliegue. `production` exige TLS servido por el
+   * propio proceso (o terminacion en proxy de confianza declarada), rechaza
+   * CORS wildcard y bind no-loopback sin TLS. `development` (defecto)
+   * conserva el comportamiento local historico (HTTP loopback).
+   */
+  profile?: 'development' | 'production';
+  /** true solo cuando un reverse proxy termina TLS delante de este proceso (M-43). */
+  tls_terminated_by_proxy?: boolean;
 }
 
 export interface ApiAuditRecord {

@@ -29,6 +29,9 @@ import { EnterpriseIntegrationError } from '../integrations/enterprise/enterpris
 import { AgentRuntimeError } from '../agents/agent-runtime.js';
 import { CatalogError } from '../catalog/visual-catalog.js';
 import { TestManagementError } from '../catalog/test-management.js';
+import { assertTransportConfig, securityHeaders } from './transport-security.js';
+import { IdentityService, type OidcIdentityConfig } from '../security/identity-service.js';
+import { OidcFlowError, OidcValidationError } from '../security/oidc-validator.js';
 
 type HttpMethod = 'GET' | 'POST';
 type Risk = 'LOW' | 'MEDIUM' | 'HIGH';
@@ -45,6 +48,7 @@ interface RouteContext {
   config: ApiServerConfig;
   audit: AuditLog;
   security?: SecurityService;
+  identity?: IdentityService;
   client_ip?: string;
   user_agent?: string;
 }
@@ -73,6 +77,10 @@ export interface QaApiServerOptions {
   pipeline?: PipelineService;
   /** M-34: si se omite se mantiene autenticacion legacy por API keys de config. */
   security?: SecurityService;
+  /** M-45.7.3: servicio de identidad OIDC inyectado (o creado desde identityConfig + security). */
+  identity?: IdentityService;
+  identityConfig?: OidcIdentityConfig;
+  oidcFetch?: (url: string, init?: Record<string, unknown>) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
 }
 
 export interface QaApiServerAddress {
@@ -344,6 +352,13 @@ function validateVersionOnly(body: unknown): Record<string, unknown> {
   };
 }
 
+function validateOidcCallback(body: unknown): Record<string, unknown> {
+  const obj = objectBody(body);
+  return {
+    code: requiredString(obj, 'code', 1, 4000),
+    state: requiredString(obj, 'state', 1, 400),
+  };
+}
 function validateLogin(body: unknown): Record<string, unknown> {
   const obj = objectBody(body);
   return {
@@ -847,6 +862,12 @@ function validateTemplateApply(body: unknown): Record<string, unknown> {
     ...(optionalString(obj, 'name', 200) ? { name: optionalString(obj, 'name', 200) } : {}),
   };
 }
+function requireIdentity(ctx: RouteContext): IdentityService {
+  if (!ctx.identity) {
+    throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'OIDC no configurado en este servidor (ver QAA_OIDC_* / opciones identity)', 503);
+  }
+  return ctx.identity;
+}
 function requireSecurity(ctx: RouteContext): SecurityService {
   if (!ctx.security) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'M-34 security service no esta configurado', 503);
   return ctx.security;
@@ -877,6 +898,26 @@ function buildRoutes(): ApiRoute[] {
       method: 'GET', pattern: `/api/${API_VERSION}/health`, operation: 'health.get',
       summary: 'Salud del proceso API (sin datos de proyecto)', auth: false,
       handler: () => ok({ status: 'ok', api_version: API_VERSION, time: new Date().toISOString() }),
+    }),
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/auth/oidc/status`, operation: 'auth.oidc.status',
+      summary: 'Estado de identidad OIDC (sin secretos)', auth: false,
+      handler: (ctx) => ok((ctx as unknown as { identity?: IdentityService }).identity?.status() ?? { enabled: false, note: 'OIDC no configurado en este servidor' }),
+    }),
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/auth/oidc/login-url`, operation: 'auth.oidc.login_url',
+      summary: 'URL de autorizacion OIDC (Authorization Code + PKCE)', auth: false,
+      handler: async (ctx) => ok({ url: await requireIdentity(ctx).buildLoginUrl() }),
+    }),
+    route({
+      method: 'POST', pattern: `/api/${API_VERSION}/auth/oidc/callback`, operation: 'auth.oidc.callback',
+      summary: 'Callback OIDC: valida token y crea sesion M-34', auth: false,
+      risk: 'MEDIUM', validateBody: validateOidcCallback,
+      handler: async (ctx) => ok(await requireIdentity(ctx).loginWithOidcCode(
+        String((ctx.body as Record<string, unknown>).code),
+        String((ctx.body as Record<string, unknown>).state),
+        { ip: ctx.client_ip, user_agent: ctx.user_agent },
+      )),
     }),
     route({
       method: 'POST', pattern: `/api/${API_VERSION}/auth/login`, operation: 'auth.login',
@@ -2695,6 +2736,7 @@ export class QaApiServer {
   private readonly routes: ApiRoute[];
   private readonly limiter: RateLimiter;
   private readonly security?: SecurityService;
+  private readonly identity?: IdentityService;
   private server?: Server;
 
   constructor(options: QaApiServerOptions) {
@@ -2709,6 +2751,7 @@ export class QaApiServer {
     this.limiter = new RateLimiter(options.config.rate_limit.window_ms, options.config.rate_limit.max_requests);
     this.routes = buildRoutes();
     this.security = options.security;
+    this.identity = options.identity ?? (this.security && options.identityConfig ? new IdentityService(this.security, options.identityConfig, { ...(options.oidcFetch ? { fetchFn: options.oidcFetch } : {}) }) : undefined);
     if (this.security) {
       this.security.setEventSink((event) => {
         if (!event.project_id || !this.services.projectConfig(event.project_id)) return;
@@ -2730,6 +2773,7 @@ export class QaApiServer {
   }
 
   async start(): Promise<QaApiServerAddress> {
+    assertTransportConfig(this.config);
     if (this.server) throw new Error('La API ya esta iniciada');
     const tls = this.config.tls;
     this.server = tls
@@ -2779,14 +2823,9 @@ export class QaApiServer {
     const reasonHeader = typeof req.headers['x-qa-reason'] === 'string' ? req.headers['x-qa-reason'] : null;
 
     res.setHeader('x-request-id', requestId);
-    res.setHeader('x-content-type-options', 'nosniff');
-    res.setHeader('x-frame-options', 'DENY');
-    res.setHeader('referrer-policy', 'no-referrer');
-    res.setHeader('cache-control', 'no-store');
-    res.setHeader('permissions-policy', 'camera=(), microphone=(), geolocation=()');
-    // M-43: HSTS solo cuando la conexion es efectivamente TLS.
-    if ((req.socket as { encrypted?: boolean }).encrypted) {
-      res.setHeader('strict-transport-security', 'max-age=31536000; includeSubDomains');
+    // M-45.7.5: headers centralizados (HSTS solo sobre conexion TLS efectiva).
+    for (const [name, value] of Object.entries(securityHeaders(Boolean((req.socket as { encrypted?: boolean }).encrypted)))) {
+      res.setHeader(name, value);
     }
 
     const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
@@ -2892,7 +2931,7 @@ export class QaApiServer {
       const context: RouteContext = {
         requestId, method, path, params: matched.params, query: url.searchParams, body,
         principal, services: this.services, config: this.config, audit: this.audit,
-        security: this.security,
+        security: this.security, identity: this.identity,
         client_ip: req.socket.remoteAddress,
         user_agent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
       };
@@ -2915,9 +2954,22 @@ export class QaApiServer {
     } catch (error) {
       const apiError = error instanceof ApiError
         ? error
-        : error instanceof SecurityError
+        : error instanceof OidcValidationError
           ? new ApiError(
-            error.code === 'APPROVAL_REQUIRED' ? 'CONFLICT' : error.code,
+            error.code === 'PROVIDER_DISABLED' ? 'DEPENDENCY_NOT_CONFIGURED' : error.code === 'EXPIRED' || error.code === 'NOT_YET_VALID' ? 'UNAUTHENTICATED' : 'FORBIDDEN',
+            error.message,
+            error.code === 'PROVIDER_DISABLED' ? 503 : 401,
+          )
+          : error instanceof OidcFlowError
+            ? new ApiError(
+              error.code === 'NETWORK' || error.code === 'TOKEN_HTTP' ? 'DEPENDENCY_NOT_CONFIGURED' : 'UNAUTHENTICATED',
+              error.message,
+              error.code === 'NETWORK' || error.code === 'TOKEN_HTTP' ? 503 : 401,
+              { details: error.details, retryable: error.code === 'NETWORK' },
+            )
+            : error instanceof SecurityError
+          ? new ApiError(
+            error.code === 'APPROVAL_REQUIRED' ? 'CONFLICT' : error.code === 'NOT_AVAILABLE' ? 'DEPENDENCY_NOT_CONFIGURED' : error.code,
             error.message,
             error.status,
             { details: error.details, retryable: error.code === 'RATE_LIMITED' },

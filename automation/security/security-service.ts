@@ -34,7 +34,7 @@ import { SecurityStore } from './security-store.js';
 
 export class SecurityError extends Error {
   constructor(
-    readonly code: 'VALIDATION_ERROR' | 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT' | 'APPROVAL_REQUIRED' | 'RATE_LIMITED',
+    readonly code: 'VALIDATION_ERROR' | 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT' | 'APPROVAL_REQUIRED' | 'RATE_LIMITED' | 'NOT_AVAILABLE',
     message: string,
     readonly status: number,
     readonly details?: unknown,
@@ -410,6 +410,100 @@ export class SecurityService {
     return { token, token_type: 'Bearer', session_id: session.session_id, expires_at: session.expires_at, principal };
   }
 
+
+  /**
+   * M-45.7.3: crea una sesion M-34 para una identidad ya autenticada por un
+   * IdP externo (OIDC). La autorizacion sigue siendo RBAC local: los roles
+   * efectivos son la interseccion de los mapeados por el IdP con la policy
+   * explicita del servicio; un usuario existente conserva SUS roles/scopes
+   * locales (el token nunca escala privilegios por si solo). Sin usuario
+   * local y con JIT deshabilitado, se rechaza. Con JIT, se aprovisiona con
+   * el rol minimo configurado (nunca admin).
+   */
+  createOidcSession(input: {
+    username: string;
+    displayName: string;
+    email?: string;
+    mappedRoles: ApiRole[];
+    defaultRole: ApiRole;
+    projectScopes: string[] | '*';
+    jitProvisioning: boolean;
+    ip?: string;
+    userAgent?: string;
+  }): { token: string; session_id: string; expires_at: string; principal: ApiPrincipal } {
+    const at = this.now();
+    const state = this.store.read();
+    let user = state.users.find((u) => u.username === input.username);
+    const provisioned = !user;
+    if (!user) {
+      if (!input.jitProvisioning) {
+        throw new SecurityError('FORBIDDEN', 'Usuario OIDC sin cuenta local y JIT deshabilitado', 403);
+      }
+      if (input.defaultRole === 'admin') {
+        throw new SecurityError('VALIDATION_ERROR', 'El rol por defecto JIT no puede ser admin', 400);
+      }
+      user = {
+        user_id: `USR-${randomUUID().slice(0, 12)}`,
+        username: input.username,
+        display_name: input.displayName,
+        ...(input.email ? { email: input.email } : {}),
+        status: 'ACTIVE',
+        roles: [input.defaultRole],
+        project_scopes: input.projectScopes,
+        created_at: at,
+        updated_at: at,
+        failed_login_count: 0,
+      };
+    }
+    if (user.status !== 'ACTIVE') {
+      throw new SecurityError('FORBIDDEN', `Usuario ${user.status}`, 403);
+    }
+    // Interseccion politica: rol efectivo solo si esta en el mapeo del IdP
+    // Y asignado localmente (o es el default de aprovisionamiento JIT).
+    const localRoles = user.roles;
+    const effectiveRoles = provisioned
+      ? [...new Set([input.defaultRole, ...input.mappedRoles.filter((r) => r !== 'admin')])]
+      : localRoles.filter((r) => input.mappedRoles.includes(r));
+    const token = `${SESSION_PREFIX}${randomBytes(32).toString('base64url')}`;
+    const session: SessionRecord = {
+      session_id: `SES-${randomUUID().slice(0, 12)}`,
+      user_id: user.user_id,
+      token_sha256: sha256(token),
+      status: 'ACTIVE',
+      created_at: at,
+      expires_at: new Date(new Date(at).getTime() + this.sessionTtlMs).toISOString(),
+      last_seen_at: at,
+      ...(input.ip ? { ip: input.ip } : {}),
+      ...(input.userAgent ? { user_agent: input.userAgent.slice(0, 300) } : {}),
+    };
+    this.store.update((stateUpdate) => {
+      if (provisioned) stateUpdate.users.push(user);
+      const target = stateUpdate.users.find((u) => u.user_id === user.user_id);
+      if (target) {
+        target.failed_login_count = 0;
+        target.locked_until = undefined;
+        target.last_login_at = at;
+        target.updated_at = at;
+      }
+      stateUpdate.sessions.push(session);
+      this.pushEvent(stateUpdate, {
+        actor: input.username, project_id: null, action: 'auth.oidc.login.success',
+        resource: `session:${session.session_id}`, result: 'SUCCESS',
+        reason: provisioned ? 'OIDC JIT provisioned' : 'OIDC authenticated',
+      });
+    });
+    const principal: ApiPrincipal = {
+      key_id: `SESSION:${session.session_id}`,
+      subject: user.username,
+      roles: effectiveRoles.length ? effectiveRoles : ['viewer' as ApiRole],
+      projects: user.project_scopes,
+      permissions: this.permissionsFromState(state, effectiveRoles.length ? effectiveRoles : ['viewer' as ApiRole]),
+      user_id: user.user_id,
+      auth_type: 'SESSION',
+      session_id: session.session_id,
+    };
+    return { token, session_id: session.session_id, expires_at: session.expires_at, principal };
+  }
   logout(principal: ApiPrincipal, reason = 'logout'): void {
     if (!principal.session_id) return;
     this.revokeSession(principal.session_id, principal, reason);

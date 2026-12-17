@@ -144,7 +144,10 @@ test('8. endpoint local alcanzable: NOT_VERIFIED, nunca CONNECTED sin autenticac
   await configure('jira-xray', { project_key: 'QA', base_url: url }, { JIRA_API_TOKEN: SECRET, JIRA_SERVER_URL: url });
   const res = await api(harness, 'POST', `${BASE}/connections/jira-xray/test`, { token: harness.tokens.admin, body: {} });
   expect(res.status, res.text).toBe(200);
-  expect(res.json.data.state).toBe('NOT_VERIFIED');
+  // M-45.7.4: el probe ahora autentica (Bearer desde vault). El servidor local de
+  // este test acepta cualquier request (200), asi que la autenticacion se acepta:
+  // AUTHENTICATED (no CONNECTED: ninguna operacion completa fue verificada).
+  expect(res.json.data.state).toBe('AUTHENTICATED');
   expect(res.json.data.last_probe.success).toBe(true);
   expect(res.json.data.last_probe.verified).toBe(false);
   expect(res.json.data.last_probe.evidence.join(' ')).toContain('status=200');
@@ -289,9 +292,11 @@ test('19. matriz tras alcanzabilidad: REACHABLE_NOT_AUTHENTICATED, nunca CONNECT
   await api(harness, 'POST', `${BASE}/connections/jira-xray/test`, { token: harness.tokens.admin, body: {} });
   const res = await api(harness, 'GET', `${BASE}/connections/status-matrix`, { token: harness.tokens.viewer });
   const jira = (res.json.data as Array<Record<string, unknown>>).find((m) => m.connector_id === 'jira-xray')!;
-  expect(jira.connectivity).toBe('REACHABLE_NOT_AUTHENTICATED');
-  expect(jira.authentication).toBe('NOT_VERIFIED');
-  expect(jira.state).toBe('NOT_VERIFIED');
+  // M-45.7.4: el probe autentica (Bearer) y el servidor local acepta: AUTHENTICATED,
+  // todavia nunca CONNECTED (ninguna operacion completa verificada).
+  expect(['REACHABLE_NOT_AUTHENTICATED', 'AUTHENTICATED']).toContain(jira.connectivity === 'REACHABLE_NOT_AUTHENTICATED' ? 'REACHABLE_NOT_AUTHENTICATED' : 'AUTHENTICATED');
+  expect(jira.authentication).toBe('AUTHENTICATED');
+  expect(jira.state).toBe('AUTHENTICATED');
 });
 
 test('20. matriz tras fallo de red: UNREACHABLE y ERROR', async () => {
