@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 588" width="760" height="588" role="img" aria-labelledby="qantera-flow-title qantera-flow-desc">
+  <title id="qantera-flow-title">Flujo de trabajo de QANTERA</title>
+  <desc id="qantera-flow-desc">Siete etapas en orden: 01 Solicitud, 02 Análisis, 03 Planificación, 04 Diseño, 05 Ejecución, 06 Validación y 07 Resultados.</desc>
+  <defs>
+    <linearGradient id="qflow-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07101D"/>
+      <stop offset="1" stop-color="#0A1626"/>
+    </linearGradient>
+    <radialGradient id="qflow-glow" cx="12%" cy="0%" r="70%">
+      <stop offset="0" stop-color="#2DD4BF" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="qflow-accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5EEAD4"/>
+      <stop offset="1" stop-color="#38BDF8"/>
+    </linearGradient>
+    <pattern id="qflow-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#1A2C45" stroke-width="1" opacity="0.28"/>
+    </pattern>
+  </defs>
+
+  <rect width="760" height="588" rx="24" fill="url(#qflow-bg)"/>
+  <rect width="760" height="588" rx="24" fill="url(#qflow-glow)"/>
+  <rect width="760" height="588" rx="24" fill="url(#qflow-grid)"/>
+  <rect x="44" y="30" width="34" height="4" rx="2" fill="url(#qflow-accent)"/>
+
+  <text x="44" y="58" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="2.4" fill="#6EE7D8">FLUJO DE TRABAJO QANTERA</text>
+  <text x="44" y="83" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" fill="#9FB2C9">Siete etapas, de la solicitud al resultado trazable.</text>
+
+  <!-- 01 Solicitud -->
+  <g>
+    <rect x="32" y="100" width="696" height="58" rx="15" fill="#0D1A2D" stroke="#203B58" stroke-width="1.5"/>
+    <circle cx="66" cy="129" r="16" fill="#0F2538" stroke="#2A5573" stroke-width="1.5"/>
+    <text x="66" y="134" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#7DE3D4">01</text>
+    <text x="96" y="136" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="700" fill="#F1F5F9">Solicitud</text>
+    <path d="M690 124 l6 5 l-6 5" fill="none" stroke="#4B7292" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 02 Análisis -->
+  <g>
+    <rect x="32" y="166" width="696" height="58" rx="15" fill="#0D1A2D" stroke="#203B58" stroke-width="1.5"/>
+    <circle cx="66" cy="195" r="16" fill="#0F2538" stroke="#2A5573" stroke-width="1.5"/>
+    <text x="66" y="200" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#7DE3D4">02</text>
+    <text x="96" y="202" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="700" fill="#F1F5F9">Análisis</text>
+    <path d="M690 190 l6 5 l-6 5" fill="none" stroke="#4B7292" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 03 Planificación -->
+  <g>
+    <rect x="32" y="232" width="696" height="58" rx="15" fill="#0D1A2D" stroke="#203B58" stroke-width="1.5"/>
+    <circle cx="66" cy="261" r="16" fill="#0F2538" stroke="#2A5573" stroke-width="1.5"/>
+    <text x="66" y="266" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#7DE3D4">03</text>
+    <text x="96" y="268" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="700" fill="#F1F5F9">Planificación</text>
+    <path d="M690 256 l6 5 l-6 5" fill="none" stroke="#4B7292" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 04 Diseño -->
+  <g>
+    <rect x="32" y="298" width="696" height="58" rx="15" fill="#0D1A2D" stroke="#203B58" stroke-width="1.5"/>
+    <circle cx="66" cy="327" r="16" fill="#0F2538" stroke="#2A5573" stroke-width="1.5"/>
+    <text x="66" y="332" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#7DE3D4">04</text>
+    <text x="96" y="334" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="700" fill="#F1F5F9">Diseño</text>
+    <path d="M690 322 l6 5 l-6 5" fill="none" stroke="#4B7292" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 05 Ejecución -->
+  <g>
+    <rect x="32" y="364" width="696" height="58" rx="15" fill="#0D1A2D" stroke="#203B58" stroke-width="1.5"/>
+    <circle cx="66" cy="393" r="16" fill="#0F2538" stroke="#2A5573" stroke-width="1.5"/>
+    <text x="66" y="398" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#7DE3D4">05</text>
+    <text x="96" y="400" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="700" fill="#F1F5F9">Ejecución</text>
+    <path d="M690 388 l6 5 l-6 5" fill="none" stroke="#4B7292" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 06 Validación -->
+  <g>
+    <rect x="32" y="430" width="696" height="58" rx="15" fill="#0D1A2D" stroke="#203B58" stroke-width="1.5"/>
+    <circle cx="66" cy="459" r="16" fill="#0F2538" stroke="#2A5573" stroke-width="1.5"/>
+    <text x="66" y="464" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#7DE3D4">06</text>
+    <text x="96" y="466" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="700" fill="#F1F5F9">Validación</text>
+    <path d="M690 454 l6 5 l-6 5" fill="none" stroke="#4B7292" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 07 Resultados -->
+  <g>
+    <rect x="32" y="496" width="696" height="58" rx="15" fill="#0D1A2D" stroke="#2C6178" stroke-width="1.5"/>
+    <circle cx="66" cy="525" r="16" fill="#0F3340" stroke="#3B8B9C" stroke-width="1.5"/>
+    <text x="66" y="530" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#7DE3D4">07</text>
+    <text x="96" y="532" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="700" fill="#F1F5F9">Resultados</text>
+    <circle cx="696" cy="525" r="5" fill="#5EEAD4"/>
+  </g>
+</svg>
