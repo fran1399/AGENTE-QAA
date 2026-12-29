@@ -7,7 +7,7 @@
  * validado automaticamente.
  */
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { TaskExecutor } from '../orchestration/autonomous-orchestrator.js';
@@ -25,10 +25,18 @@ interface ParsedAgentResult {
 }
 
 function parseAgentResult(text: string): ParsedAgentResult {
+  const embedded = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
+  // M-58: algunos modelos concatenan arrays hermanos dentro de evidence/findings
+  // (`["a"],["b"]`). Se intenta una reparacion acotada como ultimo recurso sin
+  // aceptar resultados incompletos: el objeto reparado debe cumplir el contrato.
+  const repaired = embedded
+    .replace(/\],\s*\[/g, ',')
+    .replace(/,\s*([}\]])/g, '$1');
   const candidates = [
     text.trim(),
     text.match(/```(?:json)?\s*([\s\S]*?)```/i)?.[1]?.trim(),
-    text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1),
+    embedded,
+    repaired,
   ].filter((value): value is string => Boolean(value));
   for (const candidate of candidates) {
     try {
@@ -69,13 +77,32 @@ export class AgentRuntimeTaskExecutor implements TaskExecutor {
     const dependencyResults = task.depends_on.map((id) => {
       const dependency = mission.plan.tasks.find((t) => t.task_id === id);
       const result = mission.results[id];
+      // M-58: los especialistas dependientes necesitan los hallazgos del
+      // resultado previo (p. ej. los casos de test disenados), no solo su
+      // resumen. Se leen de la evidencia en disco ya persistida por el runtime.
+      const priorOutputs = (result?.evidence ?? []).map((ev) => {
+        try {
+          const parsed = JSON.parse(readFileSync(ev.path_or_reference, 'utf8')) as Record<string, unknown>;
+          const output = typeof parsed.output_redacted === 'string' ? parsed.output_redacted.trim() : '';
+          return output ? output.slice(0, 6000) : null;
+        } catch { return null; }
+      }).filter((value): value is string => Boolean(value));
       return {
         task_id: id,
         status: dependency?.status ?? 'UNKNOWN',
         observed: result?.observed ?? null,
         result_status: result?.status ?? null,
+        ...(priorOutputs.length > 0 ? { prior_agent_output: priorOutputs.join('\n---\n') } : {}),
       };
     });
+    // M-58: si la mision nacio desde el Asistente, los pedidos previos de la
+    // conversacion viajan como contexto de referencia para los subagentes.
+    const previousRequests = Array.isArray(mission.context?.previous_requests)
+      ? (mission.context.previous_requests as unknown[]).filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      : [];
+    const assistantContextLine = previousRequests.length > 0
+      ? `Contexto conversacional previo del usuario (solo referencia): ${previousRequests.slice(-5).map((item) => item.slice(0, 600)).join(' | ').slice(0, 3000)}`
+      : null;
     const prompt = [
       `Mision M26: ${mission.mission_id}`,
       `Objetivo de la mision: ${mission.objective}`,
@@ -91,13 +118,29 @@ export class AgentRuntimeTaskExecutor implements TaskExecutor {
       '- Separa expected, observed, evidence, conclusion y confidence.',
       '- No inventes resultados, logs, datos ni conexiones.',
       '- Si te falta informacion, devuelve BLOCKED/INSUFFICIENT_EVIDENCE con la razon.',
+      '- RESPUESTA FINAL: responde SIEMPRE y UNICAMENTE con el JSON del contrato, sin texto antes ni despues, sin markdown. Esto aplica tambien si estas bloqueado (usa blocked=true y block_reason).',
+      '- Puedes usar herramientas de solo lectura (leer archivos, buscar) para obtener evidencia real del proyecto; no modifiques archivos ni inventes datos.',
+      '- Se conciso: limita las lecturas a 2-3 archivos clave y apoya el resto en los resultados de dependencias recibidos (incluido prior_agent_output).',
+      '- Para tareas de ejecucion (test-executor), los comandos permitidos sin aprobacion son: `npm run build:runner`, `python qa/tools/preflight.py ...`, `python qa/tools/validate_contracts.py ...`, `npm run suite -- ...`, `node automation/.dist/runner/runner.js ...`, `npx playwright ...`, `git status --short`, `git diff`. Usalos en forma simple (sin cd, &&, ; ni pipes). No ejecutes comandos fuera de esa lista (por ejemplo ls, dir, cd, Get-ChildItem, node --version, python --version): seran rechazados por permiso. Si un comando permitido falla o es rechazado, registra el bloqueo real y responde el JSON con blocked=true.',
+      ...(agentId === 'test-executor' ? [
+        '- Para t-5 EXECUTION: no leas documentacion extensa ni intentes editar archivos. Ejecuta directamente con shell permitido `npm run suite -- --suite SUITE-demo-qaa-web --out automation/.runs/m58-e2e-suite-web` y luego `npm run suite -- --suite SUITE-demo-qaa-api --out automation/.runs/m58-e2e-suite-api`. El runner ejecuta pre-flight, levanta el servidor demo local y genera report.json/report.html; no necesitas crear requirements.json. Aplica las skills pre-flight y playwright-qa y usa la salida real de consola (PASS/FAIL, reportes generados) como evidencia.',
+      ] : []),
+      '- No agotes el tiempo en explorar: prioriza entregar el JSON final dentro del limite de la tarea.',
+      '- Si un dato imprescindible falta, registralo como NOT VERIFIED en findings; usa blocked=true solo si sin ese dato no podes producir tu entregable.',
+      '- En findings y evidence usa SOLO strings; nunca objetos anidados.',
+      '- Maximo 8 elementos en findings y 8 en evidence; cada elemento es texto plano de hasta 500 caracteres. No uses markdown ni comillas dobles internas sin escapar.',
       '- La evidencia requerida (LOG) la captura el executor del runtime; NO la busques antes de ejecutar y no bloquees solo porque aun no exista.',
       '',
-      `Resultados de dependencias: ${JSON.stringify(dependencyResults).slice(0, 4000)}`,
+      `Resultados de dependencias: ${JSON.stringify(dependencyResults).slice(0, 16000)}`,
+      ...(assistantContextLine ? ['', assistantContextLine] : []),
       'Formato obligatorio de respuesta: SOLO un JSON valido, sin markdown, con:',
       '{"summary":"string","findings":["string"],"evidence":["string"],"confidence":"HIGH|MEDIUM|LOW","blocked":false,"block_reason":"string opcional"}',
+      'Ejemplo de forma valida (reemplaza los textos, no agregues claves extra ni objetos dentro de los arrays):',
+      '{"summary":"resumen breve","findings":["hallazgo 1","hallazgo 2"],"evidence":["referencia 1"],"confidence":"MEDIUM","blocked":false}',
       '',
       `Contexto de entrada: ${JSON.stringify(task.inputs ?? {}).slice(0, 4000)}`,
+      '',
+      'RECORDATORIO FINAL: tu unica respuesta debe ser el objeto JSON valido del contrato (empezando con { y terminando con }), sin explicaciones adicionales.',
     ].join('\n');
     try {
       const created = this.runtime.start({

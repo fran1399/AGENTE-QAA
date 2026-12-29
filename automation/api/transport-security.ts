@@ -22,15 +22,17 @@ export function assertTransportConfig(config: ApiServerConfig): void {
   const profile = config.profile ?? 'development';
   const host = config.host.toLowerCase();
   const isLoopback = LOOPBACK_HOSTS.has(host);
-  if (profile !== 'production') {
+  // `development` y `testing` son perfiles no-fail-closed (loopback, sin TLS
+  // obligatorio) destinados unicamente a local / CI efimero.
+  if (profile === 'development' || profile === 'testing') {
     if (!isLoopback && !config.tls && !config.tls_terminated_by_proxy) {
-      // Desarrollo expuesto sin TLS: se permite arrancar pero queda como
-      // sesgo explicito documentado (no es fail-closed fuera de produccion).
+      // Desarrollo/testing expuesto sin TLS: se permite arrancar pero queda
+      // como sesgo explicito documentado (no es fail-closed fuera de local/CI).
       return;
     }
     return;
   }
-  // --- production: fail-closed ---
+  // --- staging y production: fail-closed ---
   if (!config.tls && !config.tls_terminated_by_proxy) {
     throw new TransportConfigError(
       'Perfil production sin TLS: configure `tls` (cert_path/key_path) en el proceso o declare `tls_terminated_by_proxy: true` con un reverse proxy que termine TLS.',

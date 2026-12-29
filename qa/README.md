@@ -6,7 +6,7 @@ Separation of concerns for QA artifacts:
 - `evidence/` - Verifiable evidence (screenshots, traces, videos, logs, console, network)
 - `bugs/` - Structured bug records with traceable evidence
 - `reports/` - QA reports and summaries
-- `memory/` - Historical QA information for regression and system learning (see Memory Record Contract in docs/AGENT-CONTRACTS.md)
+- `memory/` - Historical QA information for regression and system learning (see Memory Record Contract in docs/reference/AGENT-CONTRACTS.md)
 
 Guidelines:
 - Do not commit secrets or sensitive production data
@@ -16,9 +16,9 @@ Guidelines:
 
 ## Validation Infrastructure
 
-Contract validation tooling lives under `qa/` (see `docs/CONTRACTS-VALIDATION.md`):
+Contract validation tooling lives under `qa/` (see `docs/development/CONTRACTS-VALIDATION.md`):
 
-- `schema/` - JSON Schemas for the contracts (`docs/AGENT-CONTRACTS.md`); registry in `schema/index.json`
+- `schema/` - JSON Schemas for the contracts (`docs/reference/AGENT-CONTRACTS.md`); registry in `schema/index.json`
 - `tools/` - executable contract validator and its automated tests
 
 Run it before consolidating results:
@@ -29,7 +29,7 @@ python qa/tools/validate_contracts.py --bundle qa/
 
 ## Report rendering
 
-The shared HTML report renderer lives in `qa/tools/` (see `docs/REPORT-MODES.md`):
+The shared HTML report renderer lives in `qa/tools/` (see `docs/getting-started/REPORT-MODES.md`):
 
 - `tools/render_qa_report.py` - renders the report model (JSON) into the canonical QA HTML report.
 

@@ -81,8 +81,8 @@ export function statusTone(status: string): string {
   return 'neutral';
 }
 
-export function badge(status: string): HTMLElement {
-  return el('span', { class: `badge badge--${statusTone(status)}` }, status || 'UNKNOWN');
+export function badge(status: string, label?: string): HTMLElement {
+  return el('span', { class: `badge badge--${statusTone(status)}` }, label ?? (status || 'UNKNOWN'));
 }
 
 export function button(
@@ -101,6 +101,28 @@ export function button(
 }
 
 let fieldSeq = 0;
+
+/** M-56: ejecuta una accion mostrando estado ocupado/loading en el boton. */
+export async function busy(
+  control: HTMLButtonElement,
+  task: () => Promise<void>,
+  busyLabel = 'Procesando...',
+): Promise<void> {
+  if (control.disabled) return;
+  const original = control.textContent ?? '';
+  control.disabled = true;
+  control.classList.add('btn--loading');
+  control.setAttribute('aria-busy', 'true');
+  control.textContent = busyLabel;
+  try {
+    await task();
+  } finally {
+    control.disabled = false;
+    control.classList.remove('btn--loading');
+    control.removeAttribute('aria-busy');
+    control.textContent = original;
+  }
+}
 
 export function formField(label: string, control: HTMLElement, help?: string): HTMLElement {
   const id = control.id || `field-${++fieldSeq}`;
@@ -125,7 +147,10 @@ export function select(options: Array<{ value: string; label: string }>, attrs: 
 }
 
 export function textarea(attrs: Attrs & { id?: string } = {}): HTMLTextAreaElement {
-  return el('textarea', { class: 'input input--textarea', rows: 3, ...attrs });
+  const { value, ...rest } = attrs;
+  const node = el('textarea', { class: 'input input--textarea', rows: 3, ...rest });
+  if (value !== undefined && value !== null) node.value = String(value);
+  return node;
 }
 
 export function checkbox(attrs: Attrs & { label: string; id?: string }): { element: HTMLElement; input: HTMLInputElement; checked: boolean } {
@@ -165,12 +190,51 @@ export function errorState(error: unknown, onRetry?: () => void): HTMLElement {
       details: (error as { details?: unknown }).details,
     }, null, 2)
     : undefined;
+  const unavailable = Boolean(error && typeof error === 'object' && (error as { code?: unknown }).code === 'DEPENDENCY_NOT_CONFIGURED');
   return el('div', { class: 'state state--error', role: 'alert' },
     el('h3', null, 'No se pudo completar la consulta'),
-    el('p', null, message),
-    details ? el('pre', { class: 'code-block' }, details) : null,
-    onRetry ? button('Reintentar', onRetry, { variant: 'secondary' }) : null,
+    el('p', null, friendlyErrorMessage(error)),
+    el('details', { class: 'advanced-config' },
+      el('summary', null, 'Detalles técnicos'),
+      el('pre', { class: 'code-block' }, message),
+      details ? el('pre', { class: 'code-block' }, details) : null,
+    ),
+    !unavailable && onRetry ? button('Reintentar', onRetry, { variant: 'secondary' }) : null,
   );
+}
+
+/** Traduce errores tecnicos a un mensaje comprensible sin ocultar el detalle original. */
+export function friendlyErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  const status = error && typeof error === 'object' && typeof (error as { status?: unknown }).status === 'number'
+    ? (error as { status: number }).status
+    : 0;
+  const code = error && typeof error === 'object' ? String((error as { code?: unknown }).code ?? '') : '';
+  if (code === 'NETWORK_ERROR') {
+    return 'No se pudo conectar con el servidor de QANTERA. Verificá que el servicio esté disponible y volvé a intentar.';
+  }
+  if (code === 'DEPENDENCY_NOT_CONFIGURED') {
+    return 'Esta función no está disponible en este servidor porque falta configurar un servicio.';
+  }
+  if (/api key/i.test(message)) return message;
+  if (status === 401) return 'Tu sesión no es válida o expiró. Volvé a iniciar sesión.';
+  if (status === 403) return 'No tenés permiso para realizar esta operación.';
+  if (status === 404) return 'El recurso solicitado no existe o ya no está disponible.';
+  if (status === 409) return 'El proyecto rechazó la operación por una regla de configuración. Revisá los datos o consultá el detalle técnico.';
+  if (status >= 500) return 'El servidor tuvo un problema. Intentá nuevamente en unos instantes.';
+  if (status >= 400) return 'El servidor rechazó la solicitud. Revisá los datos e intentá nuevamente.';
+  return friendlyError(message);
+}
+
+function friendlyError(message: string): string {
+  if (/NETWORK_ERROR|Failed to fetch|fetch failed|ECONNREFUSED|ENOTFOUND/i.test(message)) {
+    return 'No se pudo conectar con el servidor de QANTERA. Verificá que el servicio esté disponible y volvé a intentar.';
+  }
+  if (/\b401\b/.test(message)) return 'Tu sesión no es válida o expiró. Volvé a iniciar sesión.';
+  if (/\b403\b/.test(message)) return 'No tenés permiso para realizar esta operación.';
+  if (/\b404\b/.test(message)) return 'El recurso solicitado no existe o ya no está disponible.';
+  if (/\b5\d\d\b/.test(message)) return 'El servidor tuvo un problema. Intentá nuevamente en unos instantes.';
+  return message;
 }
 
 export function toast(message: string, tone: 'info' | 'success' | 'error' = 'info'): void {

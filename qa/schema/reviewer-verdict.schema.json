@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Reviewer Verdict",
-  "description": "QA Reviewer verdict. Canonical source: docs/AGENT-CONTRACTS.md. Only ACCEPT/CHALLENGE/INSUFFICIENT_EVIDENCE are valid. ACCEPT requires evidence and no missing evidence.",
+  "description": "QA Reviewer verdict. Canonical source: docs/reference/AGENT-CONTRACTS.md. Only ACCEPT/CHALLENGE/INSUFFICIENT_EVIDENCE are valid. ACCEPT requires evidence and no missing evidence.",
   "type": "object",
   "properties": {
     "verdict": { "enum": ["ACCEPT", "CHALLENGE", "INSUFFICIENT_EVIDENCE"] },

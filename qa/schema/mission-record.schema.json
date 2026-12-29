@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Mission Record",
-  "description": "M-26 autonomous orchestrator contract. Canonical source: automation/orchestration/mission-contracts.ts and docs/AGENT-CONTRACTS.md. A mission may only be COMPLETED with at least one evidence item (NO EVIDENCE = NO CONFIRMED RESULT); REQUIRES_APPROVAL requires at least one registered approval request. FAIL is never promoted to APP_BUG by this contract.",
+  "description": "M-26 autonomous orchestrator contract. Canonical source: automation/orchestration/mission-contracts.ts and docs/reference/AGENT-CONTRACTS.md. A mission may only be COMPLETED with at least one evidence item (NO EVIDENCE = NO CONFIRMED RESULT); REQUIRES_APPROVAL requires at least one registered approval request. FAIL is never promoted to APP_BUG by this contract.",
   "type": "object",
   "properties": {
     "mission_id": { "type": "string", "pattern": "^MIS-[A-Za-z0-9._-]+$" },

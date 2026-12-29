@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bug Record",
-  "description": "Structured bug record. Canonical source: docs/AGENT-CONTRACTS.md. A CONFIRMED bug must be classified APP_BUG and carry evidence. 'expected_result'/'actual_result' are accepted as compatibility aliases of 'expected'/'observed'.",
+  "description": "Structured bug record. Canonical source: docs/reference/AGENT-CONTRACTS.md. A CONFIRMED bug must be classified APP_BUG and carry evidence. 'expected_result'/'actual_result' are accepted as compatibility aliases of 'expected'/'observed'.",
   "type": "object",
   "properties": {
     "bug_id": { "type": "string", "pattern": "^BUG-[A-Za-z0-9._-]+$" },

@@ -101,7 +101,7 @@ export class QaApiClient {
       });
     } catch (error) {
       if ((error as Error).name === 'AbortError') throw error;
-      throw new ApiClientError('No se pudo conectar con la API M-31', {
+      throw new ApiClientError('No se pudo conectar con el servidor de QANTERA', {
         status: 0,
         code: 'NETWORK_ERROR',
         details: error instanceof Error ? error.message : String(error),
@@ -685,11 +685,112 @@ export class QaApiClient {
       : `/api/v1/projects/${encodeURIComponent(id)}/enterprise-integrations/audit`);
   }
 
+  // ---------------------------------------------------------------------------
+  // M-47 - Multi-tenancy: organizaciones, equipos, membresias e invitaciones.
+  // ---------------------------------------------------------------------------
+  async organizations(): Promise<unknown[]> {
+    const response = await this.get<{ organizations?: unknown[] } | unknown[]>('/api/v1/organizations');
+    return Array.isArray(response) ? response : Array.isArray(response?.organizations) ? response.organizations : [];
+  }
+
+  createOrganization(body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return this.post('/api/v1/organizations', body);
+  }
+
+  organization(orgId: string): Promise<Record<string, unknown>> {
+    return this.get(`/api/v1/organizations/${encodeURIComponent(orgId)}`);
+  }
+
+  organizationMemberships(orgId: string): Promise<unknown[]> {
+    return this.get(`/api/v1/organizations/${encodeURIComponent(orgId)}/memberships`);
+  }
+
+  createOrganizationMembership(orgId: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return this.post(`/api/v1/organizations/${encodeURIComponent(orgId)}/memberships`, body);
+  }
+
+  organizationTeams(orgId: string): Promise<unknown[]> {
+    return this.get(`/api/v1/organizations/${encodeURIComponent(orgId)}/teams`);
+  }
+
+  createOrganizationTeam(orgId: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return this.post(`/api/v1/organizations/${encodeURIComponent(orgId)}/teams`, body);
+  }
+
+  async organizationInvitations(orgId: string): Promise<unknown[]> {
+    const response = await this.get<{ invitations?: unknown[] } | unknown[]>(`/api/v1/organizations/${encodeURIComponent(orgId)}/invitations`);
+    return Array.isArray(response) ? response : Array.isArray(response?.invitations) ? response.invitations : [];
+  }
+
+  createOrganizationInvitation(orgId: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return this.post(`/api/v1/organizations/${encodeURIComponent(orgId)}/invitations`, body);
+  }
+
+  revokeInvitation(invId: string, body: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+    return this.post(`/api/v1/invitations/${encodeURIComponent(invId)}/revoke`, body);
+  }
+
+  acceptInvitation(invId: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return this.post(`/api/v1/invitations/${encodeURIComponent(invId)}/accept`, body);
+  }
+
+  // ---------------------------------------------------------------------------
+  // M-50 - Comercial: planes, entitlements, suscripciones, facturacion (sandbox).
+  // ---------------------------------------------------------------------------
+  commercialPlans(): Promise<unknown[]> {
+    return this.get('/api/v1/commercial/plans');
+  }
+
+  commercialPlan(planId: string): Promise<Record<string, unknown>> {
+    return this.get(`/api/v1/commercial/plans/${encodeURIComponent(planId)}`);
+  }
+
+  commercialOrganizationPlan(orgId: string): Promise<Record<string, unknown>> {
+    return this.get(`/api/v1/commercial/organizations/${encodeURIComponent(orgId)}/plan`);
+  }
+
+  commercialOrganizationEntitlements(orgId: string, query?: Record<string, QueryValue>): Promise<Record<string, unknown>> {
+    return this.get(`/api/v1/commercial/organizations/${encodeURIComponent(orgId)}/entitlements`, query);
+  }
+
+  commercialOrganizationSubscription(orgId: string): Promise<Record<string, unknown>> {
+    return this.get(`/api/v1/commercial/organizations/${encodeURIComponent(orgId)}/subscription`);
+  }
+
+  commercialCreateSubscription(orgId: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return this.post(`/api/v1/commercial/organizations/${encodeURIComponent(orgId)}/subscription`, body);
+  }
+
+  commercialCancelSubscription(subscriptionId: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return this.post(`/api/v1/commercial/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`, body);
+  }
+
+  commercialOrganizationInvoices(orgId: string): Promise<unknown[]> {
+    return this.get(`/api/v1/commercial/organizations/${encodeURIComponent(orgId)}/invoices`);
+  }
+
+  commercialCreateInvoice(orgId: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return this.post(`/api/v1/commercial/organizations/${encodeURIComponent(orgId)}/invoices`, body);
+  }
+
+  commercialProcessBillingEvent(body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return this.post('/api/v1/commercial/billing/events', body);
+  }
+
+  commercialSetPlanOverride(orgId: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return this.post(`/api/v1/commercial/organizations/${encodeURIComponent(orgId)}/plan-override`, body);
+  }
+
   agentTasks(id: string): Promise<unknown[]> { return this.get(`/api/v1/projects/${encodeURIComponent(id)}/agent-tasks`); }
 
   startAgentTask(id: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
     return this.post(`/api/v1/projects/${encodeURIComponent(id)}/agent-tasks`, body);
   }
+
+  // ---------------------------------------------------------------------------
+  // SSE con Authorization Bearer via fetch streaming (EventSource no permite
+  // cabeceras). Devuelve la funcion de cancelacion.
+  // ---------------------------------------------------------------------------
 
   agentTask(id: string, taskId: string): Promise<Record<string, unknown>> {
     return this.get(`/api/v1/projects/${encodeURIComponent(id)}/agent-tasks/${encodeURIComponent(taskId)}`);
@@ -697,6 +798,48 @@ export class QaApiClient {
 
   cancelAgentTask(id: string, taskId: string): Promise<Record<string, unknown>> {
     return this.post(`/api/v1/projects/${encodeURIComponent(id)}/agent-tasks/${encodeURIComponent(taskId)}/cancel`, {});
+  }
+
+  // ---------------------------------------------------------------------------
+  // M-58 - Asistente IA: conversaciones persistentes por usuario/tenant.
+  // ---------------------------------------------------------------------------
+  async assistantConversations(projectId: string): Promise<Array<Record<string, unknown>>> {
+    const response = await this.get<{ conversations?: Array<Record<string, unknown>> } | Array<Record<string, unknown>>>(
+      `/api/v1/projects/${encodeURIComponent(projectId)}/assistant/conversations`,
+    );
+    const list = Array.isArray(response) ? response : Array.isArray(response?.conversations) ? response.conversations : [];
+    return list.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object');
+  }
+
+  createAssistantConversation(projectId: string, body: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+    return this.post(`/api/v1/projects/${encodeURIComponent(projectId)}/assistant/conversations`, body);
+  }
+
+  assistantConversation(projectId: string, conversationId: string): Promise<Record<string, unknown>> {
+    return this.get(`/api/v1/projects/${encodeURIComponent(projectId)}/assistant/conversations/${encodeURIComponent(conversationId)}`);
+  }
+
+  addAssistantMessage(
+    projectId: string,
+    conversationId: string,
+    body: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    return this.post(
+      `/api/v1/projects/${encodeURIComponent(projectId)}/assistant/conversations/${encodeURIComponent(conversationId)}/messages`,
+      body,
+    );
+  }
+
+  updateAssistantMessage(
+    projectId: string,
+    conversationId: string,
+    messageId: string,
+    body: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    return this.post(
+      `/api/v1/projects/${encodeURIComponent(projectId)}/assistant/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}`,
+      body,
+    );
   }
 
   visualCatalog(id: string): Promise<Record<string, unknown>> { return this.get(`/api/v1/projects/${encodeURIComponent(id)}/visual-catalog`); }

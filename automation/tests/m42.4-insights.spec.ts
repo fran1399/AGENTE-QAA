@@ -260,10 +260,11 @@ test('4. UI Chromium: supervision de agente con tareas runtime, salida y cancela
 
   await login(page, harness, harness.api.tokens.admin);
   await goTo(page, 'agents');
-  const row = page.getByRole('table', { name: 'Agentes disponibles' }).locator('tbody tr').filter({ hasText: 'qa-lead' }).first();
-  await expect(row).toBeVisible();
-  await row.click();
-  await expect(page.getByRole('heading', { name: 'Tareas en runtime' })).toBeVisible({ timeout: 30_000 });
+  const agentCard = page.locator('[data-agent-id="qa-lead"]');
+  await expect(agentCard).toBeVisible();
+  await agentCard.getByRole('button', { name: 'Ver detalle' }).click();
+  await page.getByRole('tab', { name: 'Actividad' }).click();
+  await expect(page.getByRole('table', { name: 'Tareas en runtime OpenCode' })).toBeVisible({ timeout: 30_000 });
   const runtimeRow = page.getByRole('table', { name: 'Tareas en runtime OpenCode' }).locator('tbody tr').filter({ hasText: taskId });
   await expect(runtimeRow).toBeVisible({ timeout: 30_000 });
 

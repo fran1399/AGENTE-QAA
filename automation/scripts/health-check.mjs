@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Health check del sistema AGENTE-QAA.
+ * Health check del sistema QANTERA (identificador tecnico AGENTE-QAA).
  * Verifica: agentes, skills, modelos, Python, Playwright, Node, schemas.
  * Exit 0 = todo OK, 1 = hay problemas.
  */
@@ -98,12 +98,12 @@ if (existsSync(opencodeJson)) {
 // Resumen
 console.log('\n' + '='.repeat(50));
 if (errors === 0 && warnings === 0) {
-  console.log('✓ Sistema AGENTE-QAA: todo OK');
+  console.log('✓ Sistema QANTERA: todo OK');
   process.exit(0);
 } else if (errors === 0) {
-  console.log(`⚠ Sistema AGENTE-QAA: ${warnings} advertencia(s)`);
+  console.log(`⚠ Sistema QANTERA: ${warnings} advertencia(s)`);
   process.exit(0);
 } else {
-  console.error(`✗ Sistema AGENTE-QAA: ${errors} error(es), ${warnings} advertencia(s)`);
+  console.error(`✗ Sistema QANTERA: ${errors} error(es), ${warnings} advertencia(s)`);
   process.exit(1);
 }

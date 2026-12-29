@@ -21,7 +21,7 @@ Exit codes:
 
 Contract:
     qa/schema/pre-flight-record.schema.json (via qa/schema/index.json)
-    See docs/PRE-FLIGHT-CAPABILITIES.md for the requirements format and the
+    See docs/reference/PRE-FLIGHT-CAPABILITIES.md for the requirements format and the
     capability vocabulary.
 """
 from __future__ import annotations
@@ -102,7 +102,7 @@ REVIEWER_SIGNAL_ENV = "QAA_QA_REVIEWER_AVAILABLE"
 RISK_REQUIRING_REVIEWER = {"HIGH", "CRITICAL"}
 # The reviewer is an external mechanism the detector cannot invoke. Its
 # availability comes from an operator-provided *declarative* signal, never from
-# an automatic probe (see docs/PRE-FLIGHT-CAPABILITIES.md). These constants name
+# an automatic probe (see docs/reference/PRE-FLIGHT-CAPABILITIES.md). These constants name
 # the evidence source recorded on the check.
 SOURCE_DECLARATIVE = "declarative_signal"
 SOURCE_DIRECT_PROBE = "direct_probe"

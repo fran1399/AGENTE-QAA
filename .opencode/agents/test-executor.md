@@ -114,7 +114,7 @@ npm run build:runner
 npm run suite -- --suite <suite_id> [--tc <test_case_id>] [--out <dir>]
 ```
 
-The runner (see `docs/RUNNER-M03.md`) runs the M-04 pre-flight itself, executes
+The runner (see `docs/architecture/RUNNER-M03.md`) runs the M-04 pre-flight itself, executes
 the selected specs with Playwright **without AI per step**, maps results to
 `execution-trace` records (with `test_case_id` association), promotes evidence
 and writes `execution_trace.json` + `preflight_record.json` + `summary.json`.
@@ -140,7 +140,7 @@ never converts FAIL into PASS and never classifies a Bug. Be aware of it:
   the fact that no AI was called (`ai_calls: 0`).
 - The `auto-heal-record` artifact is validated with the `contract-validation`
   skill; an invalid record blocks consolidation like any other artifact.
-- Canonical source: `docs/AUTO-HEALING.md`.
+- Canonical source: `docs/architecture/AUTO-HEALING.md`.
 
 ## Process
 

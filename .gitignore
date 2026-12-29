@@ -28,6 +28,7 @@ automation/.api/
 
 # M-10 project contexts (runtime data por proyecto; nunca versionar datos)
 automation/.projects/
+.projects/
 
 # M-28 generated specs (artefactos reproducibles por los tests; 0 trackeados historicamente)
 automation/generated/
@@ -44,6 +45,9 @@ qa/runs/
 .env
 .env.*
 !.env.example
+
+# Local API config for development (hashed dev key; never commit)
+automation/api/api.config.json
 
 # Audit / workspace temp dumps (local diagnostics, never published)
 .aud-*

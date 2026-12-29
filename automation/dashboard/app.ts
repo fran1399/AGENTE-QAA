@@ -1,19 +1,29 @@
 /**
- * M-32 - Aplicacion del Dashboard.
+ * M-32 + M-56 - Aplicacion del Dashboard.
  *
  * SPA sin framework: router por hash, cliente M-31, sesion en memoria y vistas
  * que solo consumen la API. La autorizacion real vive en el servidor M-31.
+ * M-56 agrega modo simple (navegacion aprobada de 8 secciones) y modo avanzado
+ * (todas las herramientas), ambos solo de presentacion: los permisos no cambian.
  */
 import {
-  badge, button, clear, el, emptyState, errorState, formField, input,
+  button, el, emptyState, errorState, formField, input,
   loadingState, toast,
 } from './components.js';
 import { QaApiClient } from './api-client.js';
 import { HashRouter } from './router.js';
-import { ROUTES, type RouteDefinition, type RouteId } from './routes.js';
+import {
+  NAV_GROUPS, ROUTES, SIMPLE_NAV, routeById, simpleNavRouteId,
+  type DashboardMode, type RouteDefinition, type RouteId,
+} from './routes.js';
 import { DashboardSession } from './session.js';
 import type { ViewContext } from './view-context.js';
 import { renderOverview } from './views/overview.js';
+import { renderAssistant } from './views/assistant.js';
+import { renderNewJob } from './views/new-job.js';
+import { renderMyJobs } from './views/my-jobs.js';
+import { renderResults } from './views/results.js';
+import { renderEvidences } from './views/evidences.js';
 import { renderWorkspace } from './views/workspace.js';
 import { renderControlCenter } from './views/control-center.js';
 import { renderProjects } from './views/projects.js';
@@ -42,6 +52,8 @@ import { renderAdmin } from './views/admin.js';
 import { renderSecurity } from './views/security.js';
 import { renderAudit } from './views/audit.js';
 import { renderAuditCenter } from './views/audit-center.js';
+import { renderOrganizations } from './views/organizations.js';
+import { renderOnboarding } from './views/onboarding.js';
 
 const appRootCandidate = document.getElementById('app');
 if (!appRootCandidate) throw new Error('Falta #app en index.html');
@@ -56,6 +68,11 @@ const router = new HashRouter();
 
 const VIEWS: Record<RouteId, (ctx: ViewContext) => Promise<HTMLElement> | HTMLElement> = {
   overview: renderOverview,
+  assistant: renderAssistant,
+  'new-job': renderNewJob,
+  'my-jobs': renderMyJobs,
+  results: renderResults,
+  evidences: renderEvidences,
   workspace: renderWorkspace,
   'control-center': renderControlCenter,
   projects: renderProjects,
@@ -84,12 +101,15 @@ const VIEWS: Record<RouteId, (ctx: ViewContext) => Promise<HTMLElement> | HTMLEl
   audit: renderAudit,
   'audit-center': renderAuditCenter,
   configuration: renderConfiguration,
+  organizations: renderOrganizations,
+  onboarding: renderOnboarding,
 };
 
 let cleanups: Array<() => void> = [];
 let renderSequence = 0;
 let mainHost: HTMLElement | null = null;
 let currentRoute: RouteDefinition = router.current();
+let sidebarCollapsed = false;
 
 function runCleanups(): void {
   for (const cleanup of cleanups.splice(0)) {
@@ -103,7 +123,7 @@ function renderLogin(error?: unknown): void {
   const method = document.createElement('select') as HTMLSelectElement;
   method.id = 'login-method';
   method.className = 'input';
-  method.append(new Option('API key', 'api_key'), new Option('Usuario y password (M-34)', 'password'));
+  method.append(new Option('API key', 'api_key'), new Option('Usuario y contrasena', 'password'));
   const token = input({ type: 'password', placeholder: 'API key o session token', autocomplete: 'off' });
   const username = input({ placeholder: 'usuario', autocomplete: 'username' });
   const password = input({ type: 'password', placeholder: 'password', autocomplete: 'current-password' });
@@ -146,7 +166,6 @@ function renderLogin(error?: unknown): void {
   el('h1', null, 'QANTERA'),
   el('p', { class: 'login-subtitle' }, 'AI Quality Engineering Platform'),
   el('p', { class: 'muted' }, 'Intelligent agents. Autonomous quality. · AGENTE-QAA technical identifier'),
-  formField('API M-31', apiUrl, 'URL del servidor M-31. Por defecto http://127.0.0.1:3000'),
   formField('Metodo de acceso', method),
   tokenField,
   usernameField,
@@ -154,29 +173,97 @@ function renderLogin(error?: unknown): void {
   el('div', { class: 'form-actions' }, submit),
   errorHost,
   el('p', { class: 'login-note' },
-    'Autenticacion local por API key o usuario/password. No es SSO empresarial. La autorizacion de cada operacion la aplica M-31.'),
+    'Autenticacion local por API key o usuario/password. No es SSO empresarial. La autorizacion de cada operacion la aplica el servidor.'),
+  el('details', { class: 'advanced-config' },
+    el('summary', null, 'Configuracion avanzada de conexion'),
+    formField('Servidor API', apiUrl, 'Por defecto http://127.0.0.1:3000. Solo cambialo si el servidor QA corre en otra direccion.'),
+  ),
   );
   if (error) errorHost.replaceChildren(errorState(error));
   appRoot.replaceChildren(el('main', { class: 'login-layout', id: 'main' }, form));
 }
 
-function navLink(route: RouteDefinition, active: RouteId): HTMLElement {
+function navLink(
+  route: RouteDefinition,
+  active: RouteId,
+  override?: { label?: string; icon?: string; description?: string },
+): HTMLElement {
+  const label = override?.label ?? route.label;
+  const icon = override?.icon ?? route.icon;
+  const description = override?.description ?? route.description;
+  const isActive = route.id === active;
   return el('a', {
     href: route.hash,
-    class: `nav-link ${route.id === active ? 'nav-link--active' : ''}`.trim(),
-    'aria-current': route.id === active ? 'page' : null,
+    class: `nav-link ${isActive ? 'nav-link--active' : ''}`.trim(),
+    'aria-current': isActive ? 'page' : null,
     'data-nav-id': route.id,
-    'data-nav-text': `${route.label} ${route.description}`.toLowerCase(),
+    'data-nav-text': `${label} ${description}`.toLowerCase(),
+    title: `${label} · ${description}`,
   },
-  el('span', { class: 'nav-icon', 'aria-hidden': 'true' }, route.icon),
-  el('span', null, route.label),
+  el('span', { class: 'nav-icon', 'aria-hidden': 'true' }, icon),
+  el('span', { class: 'nav-link-label' }, label),
   );
+}
+
+function renderModeSwitch(location: string, onChange: (mode: DashboardMode) => void): HTMLElement {
+  const options = el('div', { class: 'mode-switch__options' });
+  for (const mode of ['simple', 'advanced'] as DashboardMode[]) {
+    const selected = session.mode === mode;
+    options.appendChild(el('button', {
+      type: 'button',
+      class: `mode-switch__btn ${selected ? 'mode-switch__btn--active' : ''}`.trim(),
+      'aria-pressed': selected ? 'true' : 'false',
+      'data-mode-option': mode,
+      title: mode === 'simple'
+        ? 'Navegación simple: las ocho secciones principales'
+        : 'Modo avanzado: todas las herramientas y secciones técnicas',
+      onclick: () => { if (session.mode !== mode) onChange(mode); },
+    }, mode === 'simple' ? 'Simple' : 'Avanzado'));
+  }
+  return el('div', {
+    class: 'mode-switch',
+    role: 'group',
+    'aria-label': 'Modo de experiencia',
+    'data-mode-switch': location,
+  },
+  el('span', { class: 'mode-switch__label', 'aria-hidden': 'true' }, 'Modo'),
+  options,
+  );
+}
+
+function syncActiveNav(active: RouteId): void {
+  const sidebar = document.getElementById('sidebar');
+  if (sidebar) sidebar.classList.remove('sidebar--open');
+  const toggle = document.querySelector<HTMLButtonElement>('.menu-toggle');
+  if (toggle) toggle.setAttribute('aria-expanded', 'false');
+  for (const link of document.querySelectorAll<HTMLElement>('[data-nav-id]')) {
+    const isActive = link.dataset.navId === active;
+    link.classList.toggle('nav-link--active', isActive);
+    if (isActive) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+}
+
+/** M-56: cambia la presentacion y vuelve al inicio si la ruta no pertenece al modo simple. */
+function handleModeChange(mode: DashboardMode): void {
+  session.setMode(mode);
+  if (mode === 'simple' && !simpleNavRouteId(currentRoute.id)) {
+    const target = routeById('overview') ?? ROUTES[0];
+    currentRoute = target;
+    if (window.location.hash !== target.hash) {
+      window.history.replaceState(null, '', target.hash);
+    }
+  }
+  renderShell();
 }
 
 function renderShell(): void {
   runCleanups();
+  session.applyPreferences();
   const visibleRoutes = ROUTES.filter((route) => !route.permission || session.can(route.permission));
-  if (!visibleRoutes.some((route) => route.id === currentRoute.id)) currentRoute = visibleRoutes[0] ?? ROUTES[0];
+  const isSimple = session.mode === 'simple';
+  const collapseLabel = sidebarCollapsed ? 'Expandir navegacion' : 'Contraer navegacion';
+
   const projectSelect = el('select', {
     class: 'input project-select',
     'aria-label': 'Proyecto activo',
@@ -195,41 +282,130 @@ function renderShell(): void {
     projectSelect.appendChild(el('option', { value: '' }, 'Sin proyectos autorizados'));
   }
 
-  const navList = el('ul', { class: 'nav-list' }, ...visibleRoutes.map((route) => el('li', null, navLink(route, currentRoute.id))));
+  // Navegacion simple: solo las 8 secciones aprobadas, filtradas por permisos reales.
+  const simpleVisible = SIMPLE_NAV
+    .map((item) => ({ item, route: routeById(item.routeId) }))
+    .filter((entry): entry is { item: typeof SIMPLE_NAV[number]; route: RouteDefinition } =>
+      Boolean(entry.route) && (!entry.route!.permission || session.can(entry.route!.permission!)));
+  const simpleNav = el('nav', { 'aria-label': 'Navegacion principal' },
+    el('ul', { class: 'nav-list nav-list--simple' },
+      ...simpleVisible.map(({ item, route }) => el('li', null,
+        navLink(route, currentRoute.id, { label: item.label, icon: item.icon, description: item.description }),
+      )),
+    ),
+  );
+
+  // Navegacion avanzada: todos los grupos y secciones visibles segun permisos.
+  const groupedRoutes = NAV_GROUPS
+    .map((group) => ({ group, routes: visibleRoutes.filter((route) => route.group === group.id) }))
+    .filter((entry) => entry.routes.length > 0);
+  const navGroupsEl = el('div', { class: 'nav-groups' }, ...groupedRoutes.map(({ group, routes }) => {
+    return el('details', {
+      class: 'nav-group',
+      'data-nav-group': group.id,
+      open: true,
+    },
+    el('summary', { class: 'nav-group-summary', title: group.description },
+      el('span', { class: 'nav-icon', 'aria-hidden': 'true' }, group.icon),
+      el('span', { class: 'nav-group-label' }, group.label),
+      el('span', { class: 'nav-group-count', 'aria-hidden': 'true' }, String(routes.length)),
+    ),
+    el('p', { class: 'nav-group-desc' }, group.description),
+    el('ul', { class: 'nav-list' }, ...routes.map((route) => el('li', null, navLink(route, currentRoute.id)))),
+    );
+  }));
+  const navTools = el('div', { class: 'sidebar-nav-tools' },
+    el('button', {
+      type: 'button',
+      class: 'nav-tool-btn',
+      onclick: () => {
+        for (const group of navGroupsEl.querySelectorAll<HTMLDetailsElement>('details[data-nav-group]')) {
+          group.open = true;
+        }
+      },
+    }, 'Expandir todo'),
+    el('button', {
+      type: 'button',
+      class: 'nav-tool-btn',
+      onclick: () => {
+        for (const group of navGroupsEl.querySelectorAll<HTMLDetailsElement>('details[data-nav-group]')) {
+          group.open = false;
+        }
+      },
+    }, 'Contraer todo'),
+  );
+  const navEmpty = el('p', { class: 'muted', hidden: true }, 'Sin secciones coincidentes.');
   const searchNav = input({
     type: 'search',
-    placeholder: 'Buscar seccion...',
+    placeholder: 'Buscar sección...',
     'aria-label': 'Buscar seccion del dashboard',
     oninput: (event: Event) => {
       const term = (event.target as HTMLInputElement).value.trim().toLowerCase();
       let visible = 0;
-      for (const item of navList.querySelectorAll<HTMLElement>('[data-nav-id]')) {
+      for (const item of navGroupsEl.querySelectorAll<HTMLElement>('[data-nav-id]')) {
         const match = !term || (item.dataset.navText ?? '').includes(term);
         item.parentElement!.hidden = !match;
         if (match) visible += 1;
       }
+      for (const group of navGroupsEl.querySelectorAll<HTMLDetailsElement>('details[data-nav-group]')) {
+        const anyVisible = [...group.querySelectorAll<HTMLElement>('[data-nav-id]')]
+          .some((item) => !item.parentElement!.hidden);
+        group.hidden = !anyVisible;
+        if (term && anyVisible) group.open = true;
+      }
       navEmpty.hidden = visible !== 0;
     },
   });
-  const navEmpty = el('p', { class: 'muted', hidden: true }, 'Sin secciones coincidentes.');
-
-  const sidebar = el('aside', { class: 'sidebar', id: 'sidebar' },
-    el('button', {
-      class: 'btn btn--ghost sidebar-close',
-      type: 'button',
-      'aria-label': 'Cerrar navegacion',
-      onclick: () => {
-        sidebar.classList.remove('sidebar--open');
-        menuToggle.setAttribute('aria-expanded', 'false');
-        menuToggle.focus();
-      },
-    }, '× Cerrar'),
+  const advancedNav = el('div', { class: 'nav-advanced' },
     el('div', { class: 'sidebar-search' }, searchNav),
-    el('nav', { 'aria-label': 'Navegacion principal' }, navList, navEmpty),
-    el('div', { class: 'sidebar-footer' },
-      el('p', null, 'API v1 · M-31'),
-      el('p', { class: 'muted' }, session.apiBaseUrl),
-    ),
+    navTools,
+    el('nav', { 'aria-label': 'Navegacion principal' }, navGroupsEl, navEmpty),
+  );
+
+  let layoutEl: HTMLElement | null = null;
+  const collapseBtn = el('button', {
+    class: 'btn btn--ghost sidebar-collapse',
+    type: 'button',
+    'aria-label': collapseLabel,
+    'aria-expanded': sidebarCollapsed ? 'false' : 'true',
+    'aria-controls': 'sidebar',
+    title: collapseLabel,
+    onclick: () => {
+      sidebarCollapsed = !sidebarCollapsed;
+      sidebar.classList.toggle('sidebar--collapsed', sidebarCollapsed);
+      layoutEl?.classList.toggle('layout--collapsed', sidebarCollapsed);
+      const nextLabel = sidebarCollapsed ? 'Expandir navegacion' : 'Contraer navegacion';
+      collapseBtn.setAttribute('aria-label', nextLabel);
+      collapseBtn.setAttribute('aria-expanded', sidebarCollapsed ? 'false' : 'true');
+      collapseBtn.setAttribute('title', nextLabel);
+      collapseBtn.textContent = sidebarCollapsed ? '»' : '«';
+    },
+  }, sidebarCollapsed ? '»' : '«');
+
+  const sidebar = el('aside', {
+    class: `sidebar ${sidebarCollapsed ? 'sidebar--collapsed' : ''}`.trim(),
+    id: 'sidebar',
+  },
+  el('button', {
+    class: 'btn btn--ghost sidebar-close',
+    type: 'button',
+    'aria-label': 'Cerrar navegacion',
+    onclick: () => {
+      sidebar.classList.remove('sidebar--open');
+      menuToggle.setAttribute('aria-expanded', 'false');
+      menuToggle.focus();
+    },
+  }, '× Cerrar'),
+  el('div', { class: 'sidebar-head' },
+    el('span', { class: 'sidebar-heading' }, 'Navegación'),
+    collapseBtn,
+  ),
+  renderModeSwitch('sidebar', handleModeChange),
+  isSimple ? simpleNav : advancedNav,
+  el('div', { class: 'sidebar-footer' },
+    el('p', null, `Modo ${isSimple ? 'simple' : 'avanzado'} · API v1`),
+    el('p', { class: 'muted' }, session.apiBaseUrl),
+  ),
   );
   const menuToggle = el('button', {
     class: 'btn btn--ghost menu-toggle',
@@ -259,16 +435,18 @@ function renderShell(): void {
     ),
   );
   mainHost = el('main', { id: 'main', tabindex: -1, class: 'main' });
+  layoutEl = el('div', { class: `layout ${sidebarCollapsed ? 'layout--collapsed' : ''}`.trim() }, sidebar, mainHost);
   appRoot.replaceChildren(
     el('a', { href: '#main', class: 'skip-link' }, 'Saltar al contenido'),
     header,
-    el('div', { class: 'layout' }, sidebar, mainHost),
+    layoutEl,
   );
   void renderRoute(currentRoute);
 }
 
 async function renderRoute(route: RouteDefinition): Promise<void> {
   currentRoute = route;
+  syncActiveNav(route.id);
   runCleanups();
   if (!mainHost) return;
   const sequence = ++renderSequence;
@@ -283,6 +461,7 @@ async function renderRoute(route: RouteDefinition): Promise<void> {
     toast,
     refresh: () => { void renderRoute(currentRoute); },
     navigate: (id) => router.navigate(id),
+    setMode: (mode) => { handleModeChange(mode); },
     registerCleanup: (fn) => cleanups.push(fn),
   };
   try {

@@ -27,11 +27,29 @@ import { SecurityError, SecurityService } from '../security/security-service.js'
 import { QualityError } from '../quality/continuous-quality-service.js';
 import { EnterpriseIntegrationError } from '../integrations/enterprise/enterprise-service.js';
 import { AgentRuntimeError } from '../agents/agent-runtime.js';
+import { AssistantConversationError } from '../assistant/assistant-conversations.js';
 import { CatalogError } from '../catalog/visual-catalog.js';
 import { TestManagementError } from '../catalog/test-management.js';
 import { assertTransportConfig, securityHeaders } from './transport-security.js';
 import { IdentityService, type OidcIdentityConfig } from '../security/identity-service.js';
 import { OidcFlowError, OidcValidationError } from '../security/oidc-validator.js';
+import { TenantService } from '../security/multitenant-service.js';
+import { TenantStore } from '../security/tenant-store.js';
+import { TenantError } from '../security/multitenant-contracts.js';
+import type {
+  TenantContext,
+  CreateOrganizationInput,
+  CreateTeamInput,
+  CreateMembershipInput,
+  InviteUserInput,
+  PublicMembership,
+} from '../security/multitenant-contracts.js';
+import { IntegrationContractError, IntegrationRegistry } from '../integrations/integration-registry.js';
+import type { ExecuteOperationInput, TenantContext as IntegrationTenantContext } from '../integrations/integration-registry.js';
+import { CommercialService } from '../commercial/commercial-service.js';
+import { SandboxBillingProvider } from '../commercial/commercial-billing.js';
+import type { CommercialStore } from '../commercial/commercial-service.js';
+import type { PlanId } from '../commercial/commercial-contracts.js';
 
 type HttpMethod = 'GET' | 'POST';
 type Risk = 'LOW' | 'MEDIUM' | 'HIGH';
@@ -49,6 +67,16 @@ interface RouteContext {
   audit: AuditLog;
   security?: SecurityService;
   identity?: IdentityService;
+  /** M-47: contexto de tenant derivado en servidor (nunca del cliente). */
+  tenantContext?: TenantContext;
+  /** M-47: servicio de multi-tenancy para operaciones de organizacion/equipo/miembro. */
+  tenantService?: TenantService;
+  /** M-48: registro unificado de integraciones. */
+  integrationRegistry?: IntegrationRegistry;
+  /** M-50: servicio de entitlements y limites comerciales. */
+  commercialService?: CommercialService;
+  /** M-50: proveedor de facturacion sandbox local. */
+  sandboxBillingProvider?: SandboxBillingProvider;
   client_ip?: string;
   user_agent?: string;
 }
@@ -81,6 +109,14 @@ export interface QaApiServerOptions {
   identity?: IdentityService;
   identityConfig?: OidcIdentityConfig;
   oidcFetch?: (url: string, init?: Record<string, unknown>) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
+  /** M-47: servicio de multi-tenancy para derivar el contexto de organizacion/equipo. */
+  tenantService?: TenantService;
+  /** M-48: registro unificado de integraciones (extiende M-25/M-38). */
+  integrationRegistry?: IntegrationRegistry;
+  /** M-50: servicio de entitlements y limites comerciales. */
+  commercialService?: CommercialService;
+  /** M-50: proveedor de facturacion sandbox local. */
+  sandboxBillingProvider?: SandboxBillingProvider;
 }
 
 export interface QaApiServerAddress {
@@ -614,6 +650,16 @@ function validateKeyRevoke(body: unknown): Record<string, unknown> {
 
 function validateAgentTask(body: unknown): Record<string, unknown> {
   const obj = objectBody(body);
+  let context: Record<string, unknown> | undefined;
+  if (obj.context !== undefined) {
+    if (typeof obj.context !== 'object' || obj.context === null || Array.isArray(obj.context)) {
+      throw new ApiError('VALIDATION_ERROR', 'context debe ser objeto', 400, { details: { field: 'context' } });
+    }
+    if (JSON.stringify(obj.context).length > 16_000) {
+      throw new ApiError('VALIDATION_ERROR', 'context supera el tamano permitido', 400, { details: { field: 'context' } });
+    }
+    context = obj.context as Record<string, unknown>;
+  }
   return {
     agent_id: requiredString(obj, 'agent_id', 1, 200),
     prompt: requiredString(obj, 'prompt', 1, 20_000),
@@ -621,7 +667,88 @@ function validateAgentTask(body: unknown): Record<string, unknown> {
     ...(optionalString(obj, 'session_id', 200) ? { session_id: optionalString(obj, 'session_id', 200) } : {}),
     ...(optionalString(obj, 'parent_mission_id', 200) ? { parent_mission_id: optionalString(obj, 'parent_mission_id', 200) } : {}),
     ...(optionalBoolean(obj, 'auto_approve') !== undefined ? { auto_approve: optionalBoolean(obj, 'auto_approve') } : {}),
+    ...(context ? { context } : {}),
   };
+}
+
+function assistantScope(ctx: RouteContext): { project_id: string; organization_id: string | null; user_id: string } {
+  const principal = requirePrincipalUser(ctx);
+  requireProjectAccess(ctx, ctx.params.projectId);
+  const projectCfg = ctx.services.projectConfig(ctx.params.projectId);
+  return {
+    project_id: ctx.params.projectId,
+    organization_id: ctx.tenantContext?.organization_id ?? projectCfg?.organization_id ?? null,
+    user_id: principal.user_id,
+  };
+}
+
+function validateAssistantConversationCreate(body: unknown): Record<string, unknown> {
+  const obj = objectBody(body);
+  const title = optionalString(obj, 'title', 160);
+  return title && title.trim() ? { title: title.trim() } : {};
+}
+
+function validateAssistantJobPair(obj: Record<string, unknown>): Record<string, unknown> {
+  const jobKind = optionalString(obj, 'job_kind', 20);
+  const jobId = optionalString(obj, 'job_id', 200);
+  if (jobKind === undefined && jobId === undefined) return {};
+  if (jobKind !== 'mission' && jobKind !== 'task') {
+    throw new ApiError('VALIDATION_ERROR', 'job_kind debe ser mission o task', 400, { details: { field: 'job_kind' } });
+  }
+  if (!jobId || !jobId.trim()) {
+    throw new ApiError('VALIDATION_ERROR', 'job_id es obligatorio junto a job_kind', 400, { details: { field: 'job_id' } });
+  }
+  return { job_kind: jobKind, job_id: jobId.trim() };
+}
+
+function validateAssistantMessageCreate(body: unknown): Record<string, unknown> {
+  const obj = objectBody(body);
+  const role = requiredString(obj, 'role', 4, 20);
+  if (role !== 'user' && role !== 'assistant') {
+    throw new ApiError('VALIDATION_ERROR', 'role debe ser user o assistant', 400, { details: { field: 'role' } });
+  }
+  const text = requiredString(obj, 'text', 1, 20_000);
+  const status = optionalString(obj, 'status', 20);
+  if (status !== undefined && !['processing', 'done', 'error'].includes(status)) {
+    throw new ApiError('VALIDATION_ERROR', 'status invalido', 400, { details: { field: 'status' } });
+  }
+  if (role === 'user' && status !== undefined && status !== 'done') {
+    throw new ApiError('VALIDATION_ERROR', 'Un mensaje de usuario debe registrarse con status done', 400, { details: { field: 'status' } });
+  }
+  const targetLabel = optionalString(obj, 'target_label', 200);
+  const errorText = optionalString(obj, 'error_text', 1000);
+  return {
+    role,
+    text,
+    ...(status ? { status } : {}),
+    ...(targetLabel && targetLabel.trim() ? { target_label: targetLabel.trim() } : {}),
+    ...(errorText && errorText.trim() ? { error_text: errorText.trim() } : {}),
+    ...validateAssistantJobPair(obj),
+  };
+}
+
+function validateAssistantMessageUpdate(body: unknown): Record<string, unknown> {
+  const obj = objectBody(body);
+  const out: Record<string, unknown> = {};
+  if (obj.status !== undefined) {
+    const status = optionalString(obj, 'status', 20);
+    if (status !== 'processing' && status !== 'done' && status !== 'error') {
+      throw new ApiError('VALIDATION_ERROR', 'status invalido', 400, { details: { field: 'status' } });
+    }
+    out.status = status;
+  }
+  if (obj.text !== undefined) out.text = requiredString(obj, 'text', 1, 20_000);
+  if (obj.target_label !== undefined) out.target_label = optionalString(obj, 'target_label', 200) ?? '';
+  if (obj.error_text !== undefined) out.error_text = optionalString(obj, 'error_text', 1000) ?? '';
+  if (obj.job_kind !== undefined || obj.job_id !== undefined) {
+    const job = validateAssistantJobPair(obj);
+    out.job_kind = job.job_kind;
+    out.job_id = job.job_id;
+  }
+  if (Object.keys(out).length === 0) {
+    throw new ApiError('VALIDATION_ERROR', 'Debe indicar al menos un campo a actualizar', 400);
+  }
+  return out;
 }
 
 function validateProjectCreate(body: unknown): Record<string, unknown> {
@@ -873,9 +1000,75 @@ function requireSecurity(ctx: RouteContext): SecurityService {
   return ctx.security;
 }
 
+function requirePrincipalUser(ctx: RouteContext): ApiPrincipal & { user_id: string } {
+  if (!ctx.principal?.user_id) {
+    throw new ApiError('UNAUTHENTICATED', 'Autenticacion requerida', 401);
+  }
+  return ctx.principal as ApiPrincipal & { user_id: string };
+}
+
+const ORG_MANAGER_ROLES = new Set<ApiRole>(['admin', 'lead']);
+
+/**
+ * M-58: autorizacion de organizacion en servidor. Verifica membresia activa
+ * del usuario autenticado en la organizacion y, si `manage`, rol owner/admin/lead.
+ * Nunca confia en organization_id/role enviados por el cliente.
+ */
+function requireOrgMembership(
+  ctx: RouteContext,
+  orgId: string,
+  options: { manage?: boolean } = {},
+): { membership: PublicMembership; ownerUserId: string } {
+  if (!ctx.tenantService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Multi-tenancy no configurado', 503);
+  const principal = requirePrincipalUser(ctx);
+  const org = ctx.tenantService.getOrganization(orgId);
+  if (!org) throw new ApiError('NOT_FOUND', 'Organizacion no encontrada', 404);
+  const membership = ctx.tenantService
+    .listMemberships({ organization_id: orgId, user_id: principal.user_id, status: 'ACTIVE' })[0];
+  if (!membership) throw new ApiError('FORBIDDEN', 'Sin acceso a esta organizacion', 403, { details: { organization_id: orgId } });
+  if (options.manage) {
+    if (org.status !== 'ACTIVE') {
+      throw new ApiError('FORBIDDEN', 'Organizacion no activa', 403, { details: { organization_id: orgId, status: org.status } });
+    }
+    const isOwner = org.owner_user_id === principal.user_id;
+    if (!isOwner && !ORG_MANAGER_ROLES.has(membership.role)) {
+      throw new ApiError('FORBIDDEN', 'Requiere rol admin o lead en la organizacion', 403);
+    }
+  }
+  return { membership, ownerUserId: org.owner_user_id };
+}
+
+function assertCanAssignOrgRole(
+  ctx: RouteContext,
+  orgId: string,
+  ownerUserId: string,
+  actorMembership: PublicMembership,
+  role: ApiRole,
+): void {
+  const actorId = requirePrincipalUser(ctx).user_id;
+  if (ownerUserId === actorId || actorMembership.role === 'admin') return;
+  if (actorMembership.role === 'lead' && role !== 'admin') return;
+  throw new ApiError('FORBIDDEN', 'No puede asignar un rol superior al propio en la organizacion', 403, {
+    details: { role, actor_role: actorMembership.role },
+  });
+}
+
 function requireProjectAccess(ctx: RouteContext, projectId: string): void {
   if (!principalCanAccessProject(ctx.principal, projectId, ctx.services.projectIds())) {
     throw new ApiError('FORBIDDEN', `Sin acceso al proyecto ${projectId}`, 403);
+  }
+  // M-47: aislamiento de organizacion. Un proyecto solo es accesible si pertenece
+  // a la organizacion activa del contexto de tenant (o es legado sin organizacion).
+  // El contexto se deriva en servidor de la identidad/sesion, nunca del cliente.
+  // M-58: si el proyecto pertenece a una organizacion, exige membresia activa
+  // en esa organizacion (no alcanza con tener el project_id en la API key).
+  const projectCfg = ctx.services.projectConfig(projectId);
+  if (projectCfg?.organization_id) {
+    if (!ctx.tenantContext?.membership || ctx.tenantContext.organization_id !== projectCfg.organization_id) {
+      throw new ApiError('FORBIDDEN', `El proyecto ${projectId} no pertenece a la organizacion activa`, 403, {
+        details: { project_id: projectId, organization_id: ctx.tenantContext?.organization_id ?? null },
+      });
+    }
   }
 }
 
@@ -898,6 +1091,476 @@ function buildRoutes(): ApiRoute[] {
       method: 'GET', pattern: `/api/${API_VERSION}/health`, operation: 'health.get',
       summary: 'Salud del proceso API (sin datos de proyecto)', auth: false,
       handler: () => ok({ status: 'ok', api_version: API_VERSION, time: new Date().toISOString() }),
+    }),
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/ready`, operation: 'ready.get',
+      summary: 'Readiness del proceso: estado de configuracion y dependencias (sin datos de proyecto)', auth: false,
+      handler: (ctx) => ok({
+        status: 'ready',
+        api_version: API_VERSION,
+        time: new Date().toISOString(),
+        profile: ctx.config.profile ?? 'development',
+        tls_configured: Boolean(ctx.config.tls),
+        tls_terminated_by_proxy: Boolean(ctx.config.tls_terminated_by_proxy),
+        pipeline_configured: Boolean(ctx.services.pipeline),
+        security_configured: Boolean(ctx.security),
+      }),
+    }),
+
+    // ---------------------------------------------------------------------------
+    // M-47 - Rutas de multi-tenancy (organizaciones, equipos, membresias).
+    // ---------------------------------------------------------------------------
+
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/organizations`, operation: 'organizations.list',
+      summary: 'Lista organizaciones a las que pertenece el usuario autenticado',
+      handler: (ctx) => {
+        if (!ctx.tenantService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Multi-tenancy no configurado', 503);
+        const principal = requirePrincipalUser(ctx);
+        const memberships = ctx.tenantService.listMemberships({ user_id: principal.user_id, status: 'ACTIVE' });
+        const orgIds = new Set(memberships.map((m) => m.organization_id));
+        const all = ctx.tenantService.listOrganizations();
+        return ok({ organizations: all.filter((o) => orgIds.has(o.organization_id)) });
+      },
+    }),
+
+    route({
+      method: 'POST', pattern: `/api/${API_VERSION}/organizations`, operation: 'organizations.create',
+      summary: 'Crea una nueva organizacion; el creador se convierte en propietario y miembro lead',
+      risk: 'MEDIUM', validateBody: (body: unknown) => {
+        const obj = (body as Record<string, unknown>) ?? {};
+        const name = typeof obj.name === 'string' ? obj.name.trim() : '';
+        if (!name) throw new ApiError('VALIDATION_ERROR', 'name es obligatorio', 400, { details: { field: 'name' } });
+        if (name.length > 200) throw new ApiError('VALIDATION_ERROR', 'name demasiado largo (max 200)', 400, { details: { field: 'name' } });
+        return {
+          name,
+          ...(typeof obj.description === 'string' ? { description: obj.description } : {}),
+          ...(typeof obj.tier === 'string' ? { tier: obj.tier } : {}),
+          ...(Array.isArray(obj.allowed_email_domains) ? { allowed_email_domains: obj.allowed_email_domains } : {}),
+        };
+      },
+      handler: async (ctx) => {
+        if (!ctx.tenantService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Multi-tenancy no configurado', 503);
+        const principal = requirePrincipalUser(ctx);
+        const input = ctx.body as CreateOrganizationInput;
+        const org = ctx.tenantService.createOrganization(input, principal.user_id);
+        return ok(org, undefined, 201);
+      },
+    }),
+
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/organizations/:orgId`, operation: 'organizations.get',
+      summary: 'Detalle de una organizacion (solo si el usuario es miembro)',
+      handler: (ctx) => {
+        if (!ctx.tenantService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Multi-tenancy no configurado', 503);
+        const orgId = ctx.params.orgId;
+        requireOrgMembership(ctx, orgId);
+        return ok(ctx.tenantService.listOrganizations({ organization_id: orgId })[0]);
+      },
+    }),
+
+    route({
+      method: 'POST', pattern: `/api/${API_VERSION}/organizations/:orgId/memberships`, operation: 'organizations.memberships.create',
+      summary: 'Agrega un miembro a una organizacion (requiere owner/admin/lead)', risk: 'HIGH',
+      validateBody: (body: unknown) => {
+        const obj = (body as Record<string, unknown>) ?? {};
+        const user_id = typeof obj.user_id === 'string' ? obj.user_id.trim() : '';
+        if (!user_id) throw new ApiError('VALIDATION_ERROR', 'user_id es obligatorio', 400, { details: { field: 'user_id' } });
+        const role = obj.role;
+        if (!['viewer', 'tester', 'lead', 'admin'].includes(role as string)) throw new ApiError('VALIDATION_ERROR', 'role invalido', 400, { details: { field: 'role' } });
+        return { user_id, role: role as ApiRole, ...(typeof obj.team_id === 'string' ? { team_id: obj.team_id } : {}) };
+      },
+      handler: async (ctx) => {
+        if (!ctx.tenantService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Multi-tenancy no configurado', 503);
+        const principal = requirePrincipalUser(ctx);
+        const orgId = ctx.params.orgId;
+        const { membership: actor, ownerUserId } = requireOrgMembership(ctx, orgId, { manage: true });
+        const input = ctx.body as { user_id: string; role: ApiRole; team_id?: string };
+        assertCanAssignOrgRole(ctx, orgId, ownerUserId, actor, input.role);
+        const membership = ctx.tenantService.createMembership({ organization_id: orgId, ...input }, principal.user_id);
+        return ok(membership, undefined, 201);
+      },
+    }),
+
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/organizations/:orgId/memberships`, operation: 'organizations.memberships.list',
+      summary: 'Lista membresias de una organizacion (solo miembros activos)',
+      handler: (ctx) => {
+        if (!ctx.tenantService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Multi-tenancy no configurado', 503);
+        const orgId = ctx.params.orgId;
+        requireOrgMembership(ctx, orgId);
+        return ok(ctx.tenantService.listMemberships({ organization_id: orgId }));
+      },
+    }),
+
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/organizations/:orgId/teams`, operation: 'organizations.teams.list',
+      summary: 'Lista equipos de una organizacion (solo miembros activos)',
+      handler: (ctx) => {
+        if (!ctx.tenantService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Multi-tenancy no configurado', 503);
+        const orgId = ctx.params.orgId;
+        requireOrgMembership(ctx, orgId);
+        return ok(ctx.tenantService.listTeams({ organization_id: orgId }));
+      },
+    }),
+
+    route({
+      method: 'POST', pattern: `/api/${API_VERSION}/organizations/:orgId/teams`, operation: 'organizations.teams.create',
+      summary: 'Crea un equipo dentro de una organizacion (requiere owner/admin/lead)', risk: 'MEDIUM',
+      validateBody: (body: unknown) => {
+        const obj = (body as Record<string, unknown>) ?? {};
+        const name = typeof obj.name === 'string' ? obj.name.trim() : '';
+        if (!name) throw new ApiError('VALIDATION_ERROR', 'name es obligatorio', 400, { details: { field: 'name' } });
+        return {
+          name,
+          ...(typeof obj.description === 'string' ? { description: obj.description } : {}),
+          ...(typeof obj.admin_user_id === 'string' ? { admin_user_id: obj.admin_user_id } : {}),
+        };
+      },
+      handler: async (ctx) => {
+        if (!ctx.tenantService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Multi-tenancy no configurado', 503);
+        const principal = requirePrincipalUser(ctx);
+        const orgId = ctx.params.orgId;
+        requireOrgMembership(ctx, orgId, { manage: true });
+        const input = ctx.body as { name: string; description?: string; admin_user_id?: string };
+        if (input.admin_user_id) {
+          const adminMembership = ctx.tenantService
+            .listMemberships({ organization_id: orgId, user_id: input.admin_user_id, status: 'ACTIVE' });
+          if (adminMembership.length === 0) {
+            throw new ApiError('VALIDATION_ERROR', 'admin_user_id debe ser miembro activo de la organizacion', 400, { details: { field: 'admin_user_id' } });
+          }
+        }
+        const team = ctx.tenantService.createTeam({ organization_id: orgId, ...input }, principal.user_id);
+        return ok(team, undefined, 201);
+      },
+    }),
+
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/organizations/:orgId/invitations`, operation: 'organizations.invitations.list',
+      summary: 'Lista invitaciones de una organizacion (requiere owner/admin/lead)',
+      handler: (ctx) => {
+        if (!ctx.tenantService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Multi-tenancy no configurado', 503);
+        const orgId = ctx.params.orgId;
+        requireOrgMembership(ctx, orgId, { manage: true });
+        return ok({ invitations: ctx.tenantService.listInvitations({ organization_id: orgId }) });
+      },
+    }),
+
+    route({
+      method: 'POST', pattern: `/api/${API_VERSION}/organizations/:orgId/invitations`, operation: 'organizations.invitations.create',
+      summary: 'Crea una invitacion a una organizacion; el token de aceptacion no se devuelve por API', risk: 'MEDIUM',
+      validateBody: (body: unknown) => {
+        const obj = (body as Record<string, unknown>) ?? {};
+        const email = typeof obj.email === 'string' ? obj.email.trim().toLowerCase() : '';
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320) {
+          throw new ApiError('VALIDATION_ERROR', 'email valido es obligatorio', 400, { details: { field: 'email' } });
+        }
+        const role = obj.role;
+        if (!['viewer', 'tester', 'lead', 'admin'].includes(role as string)) {
+          throw new ApiError('VALIDATION_ERROR', 'role invalido', 400, { details: { field: 'role' } });
+        }
+        return { email, role: role as ApiRole, ...(typeof obj.team_id === 'string' && obj.team_id ? { team_id: obj.team_id } : {}) };
+      },
+      handler: async (ctx) => {
+        if (!ctx.tenantService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Multi-tenancy no configurado', 503);
+        const principal = requirePrincipalUser(ctx);
+        const orgId = ctx.params.orgId;
+        const { membership: actor, ownerUserId } = requireOrgMembership(ctx, orgId, { manage: true });
+        const input = ctx.body as { email: string; role: ApiRole; team_id?: string };
+        assertCanAssignOrgRole(ctx, orgId, ownerUserId, actor, input.role);
+        const created = ctx.tenantService.inviteUser({ organization_id: orgId, ...input }, principal.user_id);
+        // El accept_token es un secreto de un solo uso: no se devuelve en la respuesta pública.
+        return ok({ invitation: created.invitation, delivery: { channel: 'EMAIL', status: 'NOT_CONFIGURED', note: 'El token de aceptación se entrega por canal externo; no se expone por API.' } }, undefined, 201);
+      },
+    }),
+
+    route({
+      method: 'POST', pattern: `/api/${API_VERSION}/invitations/:invId/revoke`, operation: 'invitations.revoke',
+      summary: 'Revoca una invitacion pendiente (requiere owner/admin/lead de la organizacion)', risk: 'MEDIUM',
+      validateBody: (body: unknown) => {
+        const obj = (body as Record<string, unknown>) ?? {};
+        return typeof obj.reason === 'string' && obj.reason.trim() ? { reason: obj.reason.trim() } : {};
+      },
+      handler: async (ctx) => {
+        if (!ctx.tenantService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Multi-tenancy no configurado', 503);
+        const principal = requirePrincipalUser(ctx);
+        const invitation = ctx.tenantService.listInvitations({}).find((inv) => inv.invitation_id === ctx.params.invId);
+        if (!invitation) throw new ApiError('NOT_FOUND', 'Invitacion no encontrada', 404);
+        requireOrgMembership(ctx, invitation.organization_id, { manage: true });
+        const { reason } = ctx.body as { reason?: string };
+        return ok(ctx.tenantService.revokeInvitation(ctx.params.invId, principal.user_id, reason));
+      },
+    }),
+
+    route({
+      method: 'POST', pattern: `/api/${API_VERSION}/invitations/:invId/accept`, operation: 'invitations.accept',
+      summary: 'Acepta una invitacion a una organizacion', risk: 'MEDIUM',
+      validateBody: (body: unknown) => {
+        const obj = (body as Record<string, unknown>) ?? {};
+        const token = typeof obj.token === 'string' ? obj.token : '';
+        if (!token) throw new ApiError('VALIDATION_ERROR', 'token es obligatorio', 400, { details: { field: 'token' } });
+        return { token };
+      },
+      handler: async (ctx) => {
+        if (!ctx.tenantService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Multi-tenancy no configurado', 503);
+        const principal = requirePrincipalUser(ctx);
+        const invId = ctx.params.invId;
+        const { token } = ctx.body as { token: string };
+        const membership = ctx.tenantService.acceptInvitation(invId, token, principal.user_id);
+        return ok(membership, undefined, 201);
+      },
+    }),
+
+    // ---------------------------------------------------------------------------
+    // M-50 - Rutas comerciales: planes, entitlements, suscripciones, facturacion.
+    // ---------------------------------------------------------------------------
+
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/commercial/plans`, operation: 'commercial.plans.list',
+      summary: 'Lista los planes comerciales disponibles (publico, sin datos internos)', auth: false,
+      handler: (ctx) => {
+        if (!ctx.commercialService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Servicio comercial no configurado', 503);
+        return ok(ctx.commercialService.listPlans());
+      },
+    }),
+
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/commercial/plans/:planId`, operation: 'commercial.plans.get',
+      summary: 'Detalle de un plan comercial', auth: false,
+      handler: (ctx) => {
+        if (!ctx.commercialService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Servicio comercial no configurado', 503);
+        const plan = ctx.commercialService.getPlan(ctx.params.planId as PlanId);
+        if (!plan) throw new ApiError('NOT_FOUND', 'Plan no encontrado', 404);
+        return ok(plan);
+      },
+    }),
+
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/commercial/organizations/:orgId/plan`, operation: 'commercial.organizations.plan.get',
+      summary: 'Plan asignado a una organizacion (solo miembros activos)',
+      handler: (ctx) => {
+        if (!ctx.commercialService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Servicio comercial no configurado', 503);
+        requireOrgMembership(ctx, ctx.params.orgId);
+        const assignment = ctx.commercialService.getOrganizationPlan(ctx.params.orgId);
+        if (!assignment) throw new ApiError('NOT_FOUND', 'Plan no asignado a esta organización', 404);
+        return ok(assignment);
+      },
+    }),
+
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/commercial/organizations/:orgId/entitlements`, operation: 'commercial.organizations.entitlements.get',
+      summary: 'Snapshot de entitlements y limites de una organizacion (solo miembros activos)',
+      handler: (ctx) => {
+        if (!ctx.commercialService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Servicio comercial no configurado', 503);
+        requireOrgMembership(ctx, ctx.params.orgId);
+        const usage = {
+          users: Number(ctx.query.get('users') || '0'),
+          teams: Number(ctx.query.get('teams') || '0'),
+          projects: Number(ctx.query.get('projects') || '0'),
+          executionsThisMonth: Number(ctx.query.get('executionsThisMonth') || '0'),
+          autonomousMissionsConcurrent: Number(ctx.query.get('autonomousMissionsConcurrent') || '0'),
+          integrations: Number(ctx.query.get('integrations') || '0'),
+        };
+        const snapshot = ctx.commercialService.getOrganizationEntitlementSnapshot(ctx.params.orgId, usage);
+        if (!snapshot) throw new ApiError('NOT_FOUND', 'Organización no encontrada o sin plan asignado', 404);
+        return ok(snapshot);
+      },
+    }),
+
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/commercial/organizations/:orgId/subscription`, operation: 'commercial.organizations.subscription.get',
+      summary: 'Suscripcion actual de una organizacion (solo miembros activos)',
+      handler: (ctx) => {
+        if (!ctx.commercialService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Servicio comercial no configurado', 503);
+        requireOrgMembership(ctx, ctx.params.orgId);
+        const sub = ctx.commercialService.getOrganizationSubscription(ctx.params.orgId);
+        if (!sub) throw new ApiError('NOT_FOUND', 'Sin suscripcion para esta organización', 404);
+        return ok(sub);
+      },
+    }),
+
+    route({
+      method: 'POST', pattern: `/api/${API_VERSION}/commercial/organizations/:orgId/subscription`, operation: 'commercial.organizations.subscription.create',
+      summary: 'Crea una suscripcion sandbox para una organizacion (requiere owner/admin/lead)', risk: 'MEDIUM',
+      validateBody: (body: unknown) => {
+        const obj = (body as Record<string, unknown>) ?? {};
+        const planId = obj.planId;
+        if (!['free', 'trial', 'team', 'business', 'enterprise'].includes(planId as string)) {
+          throw new ApiError('VALIDATION_ERROR', 'planId invalido', 400, { details: { field: 'planId' } });
+        }
+        return { planId: planId as PlanId };
+      },
+      handler: async (ctx) => {
+        if (!ctx.commercialService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Servicio comercial no configurado', 503);
+        if (!ctx.sandboxBillingProvider) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Proveedor de facturacion no configurado', 503);
+        requireOrgMembership(ctx, ctx.params.orgId, { manage: true });
+        const { planId } = ctx.body as { planId: PlanId };
+        const result = await ctx.sandboxBillingProvider.createSubscription(ctx.params.orgId, planId);
+        return ok({ result }, undefined, 201);
+      },
+    }),
+
+    route({
+      method: 'POST', pattern: `/api/${API_VERSION}/commercial/subscriptions/:subscriptionId/cancel`, operation: 'commercial.subscriptions.cancel',
+      summary: 'Cancela una suscripcion sandbox (requiere owner/admin/lead de la organizacion)', risk: 'MEDIUM',
+      validateBody: (body: unknown) => {
+        const obj = (body as Record<string, unknown>) ?? {};
+        const reason = typeof obj.reason === 'string' ? obj.reason : null;
+        return { reason };
+      },
+      handler: async (ctx) => {
+        if (!ctx.commercialService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Servicio comercial no configurado', 503);
+        if (!ctx.sandboxBillingProvider) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Proveedor de facturacion no configurado', 503);
+        if (!ctx.tenantService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Multi-tenancy no configurado', 503);
+        const principal = requirePrincipalUser(ctx);
+        const subscriptionId = ctx.params.subscriptionId;
+        const ownerOrg = ctx.tenantService.listOrganizations().find((org) => {
+          const sub = ctx.commercialService!.getOrganizationSubscription(org.organization_id);
+          return sub?.subscription_id === subscriptionId;
+        });
+        if (!ownerOrg) throw new ApiError('NOT_FOUND', 'Suscripcion no encontrada', 404);
+        requireOrgMembership(ctx, ownerOrg.organization_id, { manage: true });
+        const { reason } = ctx.body as { reason: string | null };
+        const result = await ctx.sandboxBillingProvider.cancelSubscription(subscriptionId, reason, principal.user_id);
+        return ok({ result });
+      },
+    }),
+
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/commercial/organizations/:orgId/invoices`, operation: 'commercial.organizations.invoices.list',
+      summary: 'Lista facturas de una organizacion (solo miembros activos)',
+      handler: (ctx) => {
+        if (!ctx.commercialService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Servicio comercial no configurado', 503);
+        requireOrgMembership(ctx, ctx.params.orgId);
+        const invoices = ctx.commercialService.listInvoices(ctx.params.orgId);
+        return ok(invoices);
+      },
+    }),
+
+    route({
+      method: 'POST', pattern: `/api/${API_VERSION}/commercial/organizations/:orgId/invoices`, operation: 'commercial.organizations.invoices.create',
+      summary: 'Emite una factura sandbox (sin cargo real, sin datos de tarjeta; requiere owner/admin/lead)', risk: 'MEDIUM',
+      validateBody: (body: unknown) => {
+        const obj = (body as Record<string, unknown>) ?? {};
+        const subscriptionId = typeof obj.subscription_id === 'string' ? obj.subscription_id : '';
+        if (!subscriptionId) throw new ApiError('VALIDATION_ERROR', 'subscription_id es obligatorio', 400, { details: { field: 'subscription_id' } });
+        const lineItems = obj.line_items;
+        if (!Array.isArray(lineItems) || lineItems.length === 0) {
+          throw new ApiError('VALIDATION_ERROR', 'line_items es obligatorio y no vacío', 400, { details: { field: 'line_items' } });
+        }
+        return { subscription_id: subscriptionId, line_items: lineItems };
+      },
+      handler: async (ctx) => {
+        if (!ctx.sandboxBillingProvider) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Proveedor de facturacion no configurado', 503);
+        requireOrgMembership(ctx, ctx.params.orgId, { manage: true });
+        const { subscription_id, line_items } = ctx.body as { subscription_id: string; line_items: Array<{ description: string; quantity: number; amount_cents: number }> };
+        const result = await ctx.sandboxBillingProvider.issueInvoice(ctx.params.orgId, subscription_id, line_items);
+        return ok({ result }, undefined, 201);
+      },
+    }),
+
+    route({
+      method: 'POST', pattern: `/api/${API_VERSION}/commercial/billing/events`, operation: 'commercial.billing.events.process',
+      summary: 'Procesa un evento de facturacion entrante (webhook sandbox, idempotente)', auth: false, risk: 'LOW',
+      validateBody: (body: unknown) => {
+        const obj = (body as Record<string, unknown>) ?? {};
+        const eventType = typeof obj.event_type === 'string' ? obj.event_type : '';
+        if (!eventType) throw new ApiError('VALIDATION_ERROR', 'event_type es obligatorio', 400, { details: { field: 'event_type' } });
+        const organizationId = typeof obj.organization_id === 'string' ? obj.organization_id : '';
+        if (!organizationId) throw new ApiError('VALIDATION_ERROR', 'organization_id es obligatorio', 400, { details: { field: 'organization_id' } });
+        const payload = obj.payload && typeof obj.payload === 'object' ? obj.payload : {};
+        const providerEventId = typeof obj.provider_event_id === 'string' ? obj.provider_event_id : null;
+        return { event_type: eventType, organization_id: organizationId, payload, provider_event_id: providerEventId };
+      },
+      handler: async (ctx) => {
+        if (!ctx.sandboxBillingProvider) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Proveedor de facturacion no configurado', 503);
+        const { event_type, organization_id, payload, provider_event_id } = ctx.body as {
+          event_type: string; organization_id: string; payload: Record<string, unknown>; provider_event_id: string | null;
+        };
+        const result = await ctx.sandboxBillingProvider.processIncomingEvent(organization_id, event_type, payload, provider_event_id);
+        return ok({ result });
+      },
+    }),
+
+    route({
+      method: 'POST', pattern: `/api/${API_VERSION}/commercial/organizations/:orgId/plan-override`, operation: 'commercial.organizations.plan-override.set',
+      summary: 'Establece override de plan (solo administrador de plataforma)', risk: 'HIGH',
+      validateBody: (body: unknown) => {
+        const obj = (body as Record<string, unknown>) ?? {};
+        const planId = obj.plan_id;
+        if (planId !== null && !['free', 'trial', 'team', 'business', 'enterprise'].includes(planId as string)) {
+          throw new ApiError('VALIDATION_ERROR', 'plan_id invalido', 400, { details: { field: 'plan_id' } });
+        }
+        const reason = typeof obj.reason === 'string' ? obj.reason : null;
+        return { plan_id: planId === null ? null : (planId as PlanId), reason };
+      },
+      handler: async (ctx) => {
+        if (!ctx.commercialService) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Servicio comercial no configurado', 503);
+        if (!ctx.principal?.user_id) throw new ApiError('UNAUTHENTICATED', 'Autenticacion requerida', 401);
+        // Verificar permiso de administrador de plataforma
+        if (!ctx.principal.permissions.includes('users:manage')) {
+          throw new ApiError('FORBIDDEN', 'Se requiere permiso users:manage para establecer overrides de plan', 403);
+        }
+        const { plan_id, reason } = ctx.body as { plan_id: PlanId | null; reason: string | null };
+        const config = ctx.commercialService.setPlanOverride(ctx.params.orgId, plan_id, reason, ctx.principal.user_id);
+        return ok(config, undefined, 200);
+      },
+    }),
+
+    // ---------------------------------------------------------------------------
+    // M-48 - Rutas unificadas de integraciones (extiende M-25/M-38 con tenant M-47)
+    // ---------------------------------------------------------------------------
+
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/projects/:projectId/integrations/catalog`, operation: 'integrations.catalog',
+      summary: 'Catalogo unificado de integraciones con contexto de tenant (M-48)',
+      handler: (ctx) => {
+        if (!ctx.integrationRegistry) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Registro de integraciones no configurado', 503);
+        requirePrincipalUser(ctx);
+        requireProjectAccess(ctx, ctx.params.projectId);
+        return ok(ctx.integrationRegistry.getCatalog('PROJECT'));
+      },
+    }),
+
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/projects/:projectId/integrations/:connectorId/status`, operation: 'integrations.status',
+      summary: 'Estado unificado de un conector con aislamiento por tenant (M-48)',
+      handler: (ctx) => {
+        if (!ctx.integrationRegistry) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Registro de integraciones no configurado', 503);
+        const principal = requirePrincipalUser(ctx);
+        requireProjectAccess(ctx, ctx.params.projectId);
+        const tenantCtx: IntegrationTenantContext = {
+          organization_id: ctx.tenantContext?.organization_id ?? null,
+          team_id: ctx.tenantContext?.team_id ?? null,
+          project_id: ctx.params.projectId,
+          user_id: principal.user_id,
+        };
+        return ok(ctx.integrationRegistry.getUnifiedStatus(ctx.params.connectorId, tenantCtx));
+      },
+    }),
+
+    route({
+      method: 'POST', pattern: `/api/${API_VERSION}/projects/:projectId/integrations/:connectorId/execute`, operation: 'integrations.execute',
+      summary: 'Ejecuta una operacion de integracion con aislamiento por tenant (M-48)', risk: 'HIGH',
+      validateBody: (body: unknown) => {
+        const obj = (body as Record<string, unknown>) ?? {};
+        const operation_id = typeof obj.operation_id === 'string' ? obj.operation_id : '';
+        if (!operation_id) throw new ApiError('VALIDATION_ERROR', 'operation_id es obligatorio', 400, { details: { field: 'operation_id' } });
+        return { operation_id, ...(obj.payload ? { payload: obj.payload } : {}) };
+      },
+      handler: async (ctx) => {
+        if (!ctx.integrationRegistry) throw new ApiError('DEPENDENCY_NOT_CONFIGURED', 'Registro de integraciones no configurado', 503);
+        const principal = requirePrincipalUser(ctx);
+        requireProjectAccess(ctx, ctx.params.projectId);
+        const tenantCtx: IntegrationTenantContext = {
+          organization_id: ctx.tenantContext?.organization_id ?? null,
+          team_id: ctx.tenantContext?.team_id ?? null,
+          project_id: ctx.params.projectId,
+          user_id: principal.user_id,
+        };
+        const input = ctx.body as ExecuteOperationInput;
+        return ok(await ctx.integrationRegistry.executeOperation(ctx.params.connectorId, input, tenantCtx, principal.subject));
+      },
     }),
     route({
       method: 'GET', pattern: `/api/${API_VERSION}/auth/oidc/status`, operation: 'auth.oidc.status',
@@ -1523,8 +2186,26 @@ function buildRoutes(): ApiRoute[] {
         if (body.auto_approve === true && !ctx.principal!.roles.includes('admin')) {
           throw new ApiError('FORBIDDEN', 'auto_approve requiere rol admin', 403);
         }
+        // M-58: contexto conversacional real del Asistente (pedidos previos del
+        // usuario en la misma conversacion). Nunca incluye credenciales.
+        const rawPrompt = String(body.prompt);
+        const taskContext = body.context && typeof body.context === 'object'
+          ? body.context as Record<string, unknown>
+          : undefined;
+        const previous = Array.isArray(taskContext?.previous_requests)
+          ? taskContext.previous_requests.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+          : [];
+        const contextualPrompt = previous.length > 0
+          ? `${[
+            'Contexto de la conversacion (pedidos previos del usuario, solo como referencia):',
+            ...previous.map((item, index) => `${index + 1}. ${item.slice(0, 1200)}`),
+            '',
+            'Pedido actual:',
+            rawPrompt,
+          ].join('\n').slice(0, 19_500)}`
+          : rawPrompt;
         return ok(project(ctx).agentRuntime().start({
-          agent_id: String(body.agent_id), prompt: String(body.prompt),
+          agent_id: String(body.agent_id), prompt: contextualPrompt,
           ...(body.title ? { title: String(body.title) } : {}),
           ...(body.session_id ? { session_id: String(body.session_id) } : {}),
           ...(body.parent_mission_id ? { parent_mission_id: String(body.parent_mission_id) } : {}),
@@ -1542,6 +2223,56 @@ function buildRoutes(): ApiRoute[] {
       method: 'POST', pattern: `/api/${API_VERSION}/projects/:projectId/agent-tasks/:taskId/cancel`, operation: 'agent_tasks.cancel',
       summary: 'Cancela una tarea en ejecucion', permission: 'agent:execute', projectScoped: true, risk: 'MEDIUM',
       handler: (ctx) => ok(project(ctx).agentRuntime().cancel(ctx.params.taskId, ctx.principal!.subject)),
+    }),
+    // -------------------------------------------------------------------------
+    // M-58 - Asistente IA: conversaciones persistentes por usuario/tenant.
+    // -------------------------------------------------------------------------
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/projects/:projectId/assistant/conversations`, operation: 'assistant.conversations.list',
+      summary: 'Lista conversaciones del Asistente del usuario autenticado', permission: 'agent:read', projectScoped: true,
+      handler: (ctx) => ok({ conversations: project(ctx).assistantConversations.list(assistantScope(ctx)) }),
+    }),
+    route({
+      method: 'POST', pattern: `/api/${API_VERSION}/projects/:projectId/assistant/conversations`, operation: 'assistant.conversations.create',
+      summary: 'Crea una conversacion persistente del Asistente', permission: 'agent:read', projectScoped: true,
+      validateBody: validateAssistantConversationCreate,
+      handler: (ctx) => {
+        const scope = assistantScope(ctx);
+        const body = ctx.body as { title?: string };
+        return ok(project(ctx).assistantConversations.create(scope, body), undefined, 201);
+      },
+    }),
+    route({
+      method: 'GET', pattern: `/api/${API_VERSION}/projects/:projectId/assistant/conversations/:conversationId`, operation: 'assistant.conversations.get',
+      summary: 'Obtiene una conversacion propia del Asistente con su historial', permission: 'agent:read', projectScoped: true,
+      handler: (ctx) => ok(project(ctx).assistantConversations.get(assistantScope(ctx), ctx.params.conversationId)),
+    }),
+    route({
+      method: 'POST', pattern: `/api/${API_VERSION}/projects/:projectId/assistant/conversations/:conversationId/messages`, operation: 'assistant.messages.create',
+      summary: 'Agrega un mensaje a una conversacion propia y devuelve contexto previo', permission: 'agent:read', projectScoped: true,
+      validateBody: validateAssistantMessageCreate,
+      handler: (ctx) => {
+        const scope = assistantScope(ctx);
+        const input = ctx.body as {
+          role: 'user' | 'assistant'; text: string; status?: 'processing' | 'done' | 'error';
+          target_label?: string; job_kind?: 'mission' | 'task'; job_id?: string; error_text?: string;
+        };
+        const result = project(ctx).assistantConversations.appendMessage(scope, ctx.params.conversationId, input);
+        return ok(result, undefined, 201);
+      },
+    }),
+    route({
+      method: 'POST', pattern: `/api/${API_VERSION}/projects/:projectId/assistant/conversations/:conversationId/messages/:messageId`, operation: 'assistant.messages.update',
+      summary: 'Actualiza estado, vinculo a trabajo o error de un mensaje de asistente', permission: 'agent:read', projectScoped: true,
+      validateBody: validateAssistantMessageUpdate,
+      handler: (ctx) => {
+        const scope = assistantScope(ctx);
+        const input = ctx.body as {
+          status?: 'processing' | 'done' | 'error'; text?: string; target_label?: string;
+          job_kind?: 'mission' | 'task'; job_id?: string; error_text?: string;
+        };
+        return ok(project(ctx).assistantConversations.updateMessage(scope, ctx.params.conversationId, ctx.params.messageId, input));
+      },
     }),
     route({
       method: 'GET', pattern: `/api/${API_VERSION}/projects/:projectId/visual-catalog`, operation: 'visual_catalog.list',
@@ -2737,6 +3468,14 @@ export class QaApiServer {
   private readonly limiter: RateLimiter;
   private readonly security?: SecurityService;
   private readonly identity?: IdentityService;
+  /** M-47: servicio de multi-tenancy para derivar el contexto de organizacion/equipo. */
+  private readonly tenantService?: TenantService;
+  /** M-48: registro unificado de integraciones (extiende M-25/M-38). */
+  private readonly integrationRegistry?: IntegrationRegistry;
+  /** M-50: servicio de entitlements y limites comerciales. */
+  private readonly commercialService?: CommercialService;
+  /** M-50: proveedor de facturacion sandbox local. */
+  private readonly sandboxBillingProvider?: SandboxBillingProvider;
   private server?: Server;
 
   constructor(options: QaApiServerOptions) {
@@ -2752,6 +3491,10 @@ export class QaApiServer {
     this.routes = buildRoutes();
     this.security = options.security;
     this.identity = options.identity ?? (this.security && options.identityConfig ? new IdentityService(this.security, options.identityConfig, { ...(options.oidcFetch ? { fetchFn: options.oidcFetch } : {}) }) : undefined);
+    this.tenantService = options.tenantService;
+    this.integrationRegistry = options.integrationRegistry;
+    this.commercialService = options.commercialService;
+    this.sandboxBillingProvider = options.sandboxBillingProvider;
     if (this.security) {
       this.security.setEventSink((event) => {
         if (!event.project_id || !this.services.projectConfig(event.project_id)) return;
@@ -2854,6 +3597,8 @@ export class QaApiServer {
 
     let route: ApiRoute | undefined;
     let principal: ApiPrincipal | null = null;
+    /** M-47: contexto de tenant derivado en servidor (nunca del cliente). */
+    let tenantContext: TenantContext | undefined;
     let projectId: string | null = null;
     let status = 500;
     let errorCode: string | undefined;
@@ -2925,13 +3670,38 @@ export class QaApiServer {
         }
       }
 
+      // M-47/M-58: deriva el contexto de organizacion/equipo en servidor desde
+      // la identidad autenticada. Para rutas de proyecto, el tenant se deriva de
+      // la organizacion dueña del proyecto si existe (nunca de IDs del cliente).
+      if (this.tenantService && principal?.user_id) {
+        const scopedConfig = route.projectScoped && projectId ? this.services.projectConfig(projectId) : undefined;
+        tenantContext = await this.tenantService.deriveTenantContext(
+          principal.user_id,
+          scopedConfig?.organization_id ? { organization_id: scopedConfig.organization_id } : {},
+        );
+      }
+      if (route.projectScoped && projectId && this.tenantService) {
+        const projectCfg = this.services.projectConfig(projectId);
+        if (projectCfg?.organization_id) {
+          if (!tenantContext?.membership || tenantContext.organization_id !== projectCfg.organization_id) {
+            throw new ApiError('FORBIDDEN', `El proyecto ${projectId} no pertenece a una organizacion activa del usuario`, 403, {
+              details: { project_id: projectId, organization_id: projectCfg.organization_id },
+            });
+          }
+        }
+      }
+
       if (method === 'POST') body = await this.readJsonBody(req);
       if (route.validateBody) body = route.validateBody(body);
 
       const context: RouteContext = {
         requestId, method, path, params: matched.params, query: url.searchParams, body,
         principal, services: this.services, config: this.config, audit: this.audit,
-        security: this.security, identity: this.identity,
+        security: this.security, identity: this.identity, tenantContext,
+        tenantService: this.tenantService,
+        integrationRegistry: this.integrationRegistry,
+        commercialService: this.commercialService,
+        sandboxBillingProvider: this.sandboxBillingProvider,
         client_ip: req.socket.remoteAddress,
         user_agent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
       };
@@ -2981,7 +3751,25 @@ export class QaApiServer {
               error.status,
               { details: error.details },
             )
-            : error instanceof EnterpriseIntegrationError
+            : error instanceof AssistantConversationError
+              ? new ApiError(error.code, error.message, error.status, { details: error.details })
+              : error instanceof TenantError
+              ? new ApiError(
+                error.code === 'ALREADY_MEMBER' ? 'CONFLICT'
+                  : error.code === 'INVITATION_INVALID' || error.code === 'CANNOT_REVOKE_OWNER' ? 'FORBIDDEN'
+                    : error.code,
+                error.message,
+                error.status,
+                { details: error.details },
+              )
+              : error instanceof IntegrationContractError
+                ? new ApiError(
+                  error.code === 'BLOCKED' ? 'CONFLICT' : error.code === 'PROVIDER_UNAVAILABLE' ? 'DEPENDENCY_NOT_CONFIGURED' : error.code,
+                  error.message,
+                  error.status,
+                  { details: error.details },
+                )
+                : error instanceof EnterpriseIntegrationError
               ? new ApiError(
                 error.code === 'BLOCKED' ? 'CONFLICT' : error.code,
                 error.message,

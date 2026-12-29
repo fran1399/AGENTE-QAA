@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Common Definitions",
-  "description": "Shared definitions for QA contract schemas. Referenced by the other schemas as _common.schema.json#/$defs/<name>. Canonical source: docs/AGENT-CONTRACTS.md.",
+  "description": "Shared definitions for QA contract schemas. Referenced by the other schemas as _common.schema.json#/$defs/<name>. Canonical source: docs/reference/AGENT-CONTRACTS.md.",
   "$defs": {
     "confidence": {
       "description": "Confidence level (AGENT-CONTRACTS / VALIDATION-POLICY).",
@@ -48,7 +48,7 @@
       "items": { "$ref": "#/$defs/evidenceItem" }
     },
     "capabilityState": {
-      "description": "Pre-flight capability state (M-04). Mirrors the vocabulary in docs/PRE-FLIGHT-CAPABILITIES.md; validation never transforms it. AVAILABLE/NOT_REQUIRED never block; REQUIRES_CONFIGURATION/NOT_INSTALLED/UNVERIFIED on a required check make the pre-flight BLOCKED. PROBE_DENIED/PROBE_INCONCLUSIVE are non-blocking WARNs that only appear when need.target.browser_fallback is declared: the HTTP probe could not confirm access, so accessibility is decided by the browser navigation evidence, never by the probe.",
+      "description": "Pre-flight capability state (M-04). Mirrors the vocabulary in docs/reference/PRE-FLIGHT-CAPABILITIES.md; validation never transforms it. AVAILABLE/NOT_REQUIRED never block; REQUIRES_CONFIGURATION/NOT_INSTALLED/UNVERIFIED on a required check make the pre-flight BLOCKED. PROBE_DENIED/PROBE_INCONCLUSIVE are non-blocking WARNs that only appear when need.target.browser_fallback is declared: the HTTP probe could not confirm access, so accessibility is decided by the browser navigation evidence, never by the probe.",
       "enum": ["AVAILABLE", "REQUIRES_CONFIGURATION", "NOT_INSTALLED", "NOT_REQUIRED", "UNVERIFIED", "PROBE_DENIED", "PROBE_INCONCLUSIVE"]
     },
     "traceability": {

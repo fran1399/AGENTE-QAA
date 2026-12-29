@@ -1,0 +1,238 @@
+{
+  "startedAt": "2026-12-29T05:33:56.672Z",
+  "api": "http://127.0.0.1:3001",
+  "dashboard": "http://127.0.0.1:3101",
+  "project_id": "PROJ-DEMO-QAA",
+  "steps": [
+    {
+      "file": "01-inicio.png",
+      "note": "Inicio tras login real en dashboard",
+      "url": "http://127.0.0.1:3101/?api=http%3A%2F%2F127.0.0.1%3A3001",
+      "takenAt": "2026-12-29T05:33:59.246Z"
+    },
+    {
+      "file": "02-agentes.png",
+      "note": "Directorio de agentes real",
+      "url": "http://127.0.0.1:3101/?api=http%3A%2F%2F127.0.0.1%3A3001#/agents",
+      "takenAt": "2026-12-29T05:34:00.306Z"
+    },
+    {
+      "file": "03-asistente-nueva-conversacion.png",
+      "note": "Asistente con conversación nueva persistida",
+      "url": "http://127.0.0.1:3101/?api=http%3A%2F%2F127.0.0.1%3A3001#/assistant",
+      "takenAt": "2026-12-29T05:34:03.056Z"
+    },
+    {
+      "file": "04-mis-trabajos.png",
+      "note": "Mision real visible en Mis trabajos",
+      "url": "http://127.0.0.1:3101/?api=http%3A%2F%2F127.0.0.1%3A3001#/my-jobs",
+      "takenAt": "2026-12-29T05:34:34.286Z"
+    },
+    {
+      "file": "05-resultados.png",
+      "note": "Resultado de la mision real",
+      "url": "http://127.0.0.1:3101/?api=http%3A%2F%2F127.0.0.1%3A3001#/results",
+      "takenAt": "2026-12-29T05:34:36.554Z"
+    },
+    {
+      "file": "06-evidencias.png",
+      "note": "Evidencias de la mision real",
+      "url": "http://127.0.0.1:3101/?api=http%3A%2F%2F127.0.0.1%3A3001#/evidences",
+      "takenAt": "2026-12-29T05:34:39.937Z"
+    },
+    {
+      "file": "07-asistente-recuperado.png",
+      "note": "Asistente y conversación persistida tras recargar",
+      "url": "http://127.0.0.1:3101/?api=http%3A%2F%2F127.0.0.1%3A3001#/assistant",
+      "takenAt": "2026-12-29T05:34:44.045Z"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "badResponses": [],
+  "checks": {
+    "healthStatus": 200,
+    "loginOk": true,
+    "simpleNav": [
+      "overview",
+      "assistant",
+      "new-job",
+      "my-jobs",
+      "results",
+      "evidences",
+      "agents",
+      "configuration"
+    ],
+    "inicioText": "Inicio Proyecto activo: Demo QAA · PROJ-DEMO-QAA ¿Qué necesitás hacer hoy? Contanos qué querés revisar o ejecutar. Si preferís, empezá paso a paso con Nuevo trabajo. Nuevo trabajo Abrir Asistente IA ＋ Crear trabajo Guía paso a paso para iniciar un trabajo ✦ Hablar con el Asistente Pedí un trabajo en lenguaje natural ✓ Ver resultados Qué pasó, hallazgos y próximos pasos ▣ Explorar evidencias Archivos y pruebas agrupados por trabajo ⚉ Conocer agentes Quién puede ayudarte y cómo se organizan Necesi",
+    "agentCards": 16,
+    "agentIds": [
+      "accessibility-specialist",
+      "api-test-designer",
+      "bug-analyst",
+      "evidence-auditor",
+      "exploratory-qa",
+      "performance-analyst",
+      "qa-lead",
+      "qa-reviewer",
+      "requirements-analyst",
+      "risk-analyst",
+      "root-cause-analyst",
+      "security-analyst",
+      "test-data",
+      "test-designer",
+      "test-executor",
+      "test-strategist"
+    ],
+    "agentsText": "Agentes Conocé qué agentes hay, qué hace cada uno y cómo se coordinan. Los datos vienen del servidor real. AGENTES 16 1 coordinador(es) + 15 especialistas DELEGACIONES 15 relaciones directas declaradas SKILLS EN USO 17 declaradas por los agentes SIN COORDINADOR 0 todos coordinados Cómo se organizan 1 coordinador(es) · relaciones de delegación reales Ver jerarquía de delegación (1 coordinador(es) y 15 especialista(s)) Directorio de agentes Tarjetas con nombre, especialidad, disponibilidad y acciones. El detalle técnico está en Ver detalle. Todas las especialidades CONTRACT_VALIDATION COORDINATI",
+    "conversationsBeforeUi": [
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revis? la calidad del proyecto y resum? hallazgos. · 3 mensaje(s)"
+    ],
+    "newConversationId": "CONV-3E7D4B96A7744BA3",
+    "conversationsAfterUi": [
+      "Nueva conversación",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revis? la calidad del proyecto y resum? hallazgos. · 3 mensaje(s)"
+    ],
+    "assistantEmptyText": "Actividad de la conversación Conversación persistente del Asistente en este proyecto. Conversaciones anteriores Nueva conversación Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+    "missionCreateStatus": 201,
+    "missionId": "MIS-1798522443069-c48b78",
+    "missionAssignedAgents": [
+      "qa-lead"
+    ],
+    "missionRunStatus": 202,
+    "polls": 10,
+    "terminalReached": true,
+    "timeline": [
+      {
+        "at": "2026-12-29T05:34:04.085Z",
+        "poll": 1,
+        "status": "PENDING",
+        "states": [
+          "qa-lead:RUNNING"
+        ]
+      },
+      {
+        "at": "2026-12-29T05:34:31.645Z",
+        "poll": 10,
+        "status": "COMPLETED",
+        "states": [
+          "qa-lead:COMPLETED"
+        ]
+      }
+    ],
+    "missionStatus": "COMPLETED",
+    "missionProgress": {
+      "completed": 1,
+      "total": 1,
+      "percent": 100
+    },
+    "missionAgents": [
+      "qa-lead"
+    ],
+    "missionTasks": [
+      {
+        "task_id": "t-1",
+        "work_type": "COORDINATION",
+        "status": "COMPLETED",
+        "agent": "qa-lead"
+      }
+    ],
+    "runtime": [
+      {
+        "task_id": "AGT-957e0e98-c96",
+        "agent_id": "qa-lead",
+        "state": "COMPLETED",
+        "exit_code": 0,
+        "duration_ms": 25634,
+        "result_validated": null,
+        "error": null,
+        "output_chars": 103
+      }
+    ],
+    "result": {
+      "status": "COMPLETED",
+      "results": {
+        "t-1": {
+          "status": "SUCCESS",
+          "observed": "Agente qa-lead valido su salida contra el contrato: OK M-59",
+          "evidence": [
+            {
+              "evidence_id": "EV-AGT-957e0e98-c96",
+              "type": "LOG",
+              "path_or_reference": "C:\\Users\\Frann\\Desktop\\AGENTES\\AGENTE-QAA\\automation\\.api\\projects\\PDEMO\\missions\\MIS-1798522443069-c48b78\\runtime-evidence\\MIS-1798522443069-c48b78\\t-1\\agent-runtime-qa-lead-AGT-957e0e98-c96.json",
+              "summary": "Runtime qa-lead COMPLETED",
+              "exists_on_disk": true,
+              "produced_by_execution": true
+            }
+          ],
+          "resource_units": 1,
+          "duration_ms": 26496,
+          "tool_invoked": "opencode run",
+          "tool_succeeded": true,
+          "result_obtained": true,
+          "result_validated": true,
+          "trace_node_ids": []
+        }
+      },
+      "evidence_count": 1
+    },
+    "myJobsText": "Mis trabajos Seguí y consultá los trabajos que iniciaste en este proyecto. Todos los estados En curso Completados Con problemas Cancelados Todos los tipos Trabajo coordinado Ejecución de pruebas Tarea de agente Filtros avanzados 43 trabajo(s) en este proyecto ◈ Prueba de humo real M-59: verificar runtime de agentes y evidencia Trabajo coordinado · 29/12/2026, 02:34:30 COMPLETADO Consultar ✦ M26 MIS-1798522443069-c48b78 / t-1 Tarea de agente · 29/12/2026, 02:34:03 COMPLETADO Consultar ◈ Revisá la calidad de este proyecto y resumí los problemas encontrados. Trabajo coordinado · 27/12/2026, 11:11:06 COMPLETADO Consultar ✦ M26 MIS-1798423134027-abe525 / t-8 Tarea de agente · 27/12/2026, 11:09:59 COMPLETADO Consultar ✦ M26 MIS-1798423134027-abe525 / t-7 Tarea de agente · 27/12/2026, 11:08:49 COMPLETADO Consultar ✦ M26 MIS-1798423134027-abe525 / t-6 Tarea de agente · 27/12/2026, 11:08:23 COMPLETADO Consultar ✦ M26 MIS-1798423134027-abe525 / t-5 Tarea de agente · 27/12/2026, 11:07:36 COMPLETADO Consultar ✦ M26 MIS-1798423134027-abe525 / t-4 Tarea de agente · 27/12/2026, 11:05:45 COMPLETADO Consultar ✦ M26 MIS-1798423134027-abe525 / t-3 Tarea de agente · 27/12/2026, 11:04:01 COMPLETADO Con",
+    "myJobsHasMission": true,
+    "resultsText": "Resultados Qué se ejecutó, qué encontramos y qué conviene hacer ahora. Los datos provienen de trabajos reales del proyecto. Elegir trabajo 43 trabajo(s) disponibles en el proyecto. Trabajo coordinado · Prueba de humo real M-59: verificar runtime de agentes y evidencia · Completado Agente · M26 MIS-1798522443069-c48b78 / t-1 · Completado Trabajo coordinado · Revisá la calidad de este proyecto y resumí los problemas encontrados. · Completado Agente · M26 MIS-1798423134027-abe525 / t-8 · Completado Agente · M26 MIS-1798423134027-abe525 / t-7 · Completado Agente · M26 MIS-1798423134027-abe525 / t-6 · Completado Agente · M26 MIS-1798423134027-abe525 / t-5 · Completado Agente · M26 MIS-1798423134027-abe525 / t-4 · Completado Agente · M26 MIS-1798423134027-abe525 / t-3 · Completado Agente · M26 MIS-1798423134027-abe525 / t-2 · Completado Agente · M26 MIS-1798423134027-abe525 / t-1 · Completado Trabajo coordinado · Revisá la calidad de este proyecto y resumí los problemas encontrados. · Cancelado Agente · M26 MIS-1798421811447-83cbd0 / t-5 · Fallido Agente · M26 MIS-1798421811447-83cbd0 / t-5 · Completado Agente · M26 MIS-1798421811447-83cbd0 / t-5 · Completado Agente · M26 MIS-17984218114",
+    "resultsHasMission": true,
+    "evidencesText": "Evidencias Archivos y pruebas reales organizados por el trabajo al que pertenecen. Podés buscarlos, ver una vista previa y descargarlos cuando el servidor lo permite. Todos los trabajos (181) Prueba de humo real M-59: verificar runtime de agentes y evidencia (2) Revisá la calidad de este proyecto y resumí los problemas encontrados. (16) Revisá la calidad de este proyecto y resumí los problemas encontrados. (3) Revisá la calidad de este proyecto y resumí los problemas encontrados. (9) Ejecución de pruebas · SUITE-demo-qaa-web (31) Ejecución de pruebas · SUITE-demo-qaa-web (31) Ejecución de pruebas · SUITE-demo-qaa-web (31) Ejecución de pruebas · SUITE-demo-qaa-web (31) Otros registros de evidencia (27) Actualizar 181 evidencia(s) en 9 grupo(s) ◈ Prueba de humo real M-59: verificar runtime de agentes y evidencia Trabajo coordinado · 29/12/2026, 02:34:30 · 2 evidencia(s) Abrir trabajo ▣ Registro de ejecución LOG · 3.8 KB · Listo para ver o descargar Ver detalle ▣ Registro de ejecución LOG · 3.8 KB · Listo para ver o descargar Ver detalle ◈ Revisá la calidad de este proyecto y resumí los problemas encontrados. Trabajo coordinado · 27/12/2026, 11:11:06 · 16 evidencia(s) Abrir trabajo ▣ ",
+    "evidenceItems": 181,
+    "afterReloadPickerOptions": [
+      {
+        "value": "CONV-3E7D4B96A7744BA3",
+        "text": "Nueva conversación"
+      },
+      {
+        "value": "CONV-7AEC744452854C54",
+        "text": "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)"
+      },
+      {
+        "value": "CONV-D09F94C9CCB64E5D",
+        "text": "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)"
+      },
+      {
+        "value": "CONV-9ED4F35197B34C28",
+        "text": "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)"
+      },
+      {
+        "value": "CONV-458E62875E2143D2",
+        "text": "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)"
+      },
+      {
+        "value": "CONV-EB75A97CF3CA43CB",
+        "text": "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)"
+      },
+      {
+        "value": "CONV-BAB29ADDEA004302",
+        "text": "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)"
+      },
+      {
+        "value": "CONV-252EDA54ADFC409E",
+        "text": "Revis? la calidad del proyecto y resum? hallazgos. · 3 mensaje(s)"
+      }
+    ],
+    "afterReloadNewConversationVisible": true,
+    "localStorageKeys": [
+      "agente-qaa.dashboard.activeProject",
+      "agente-qaa.dashboard.apiBase"
+    ]
+  },
+  "finishedAt": "2026-12-29T05:34:44.045Z"
+}

@@ -1,0 +1,100 @@
+{
+  "conversations": [
+    {
+      "conversation_id": "CONV-3E7D4B96A7744BA3",
+      "project_id": "PROJ-DEMO-QAA",
+      "title": "Nueva conversación",
+      "created_at": "2026-12-29T05:34:01.285Z",
+      "updated_at": "2026-12-29T05:34:01.285Z",
+      "message_count": 0,
+      "last_message_preview": null,
+      "last_message_role": null,
+      "last_job_kind": null,
+      "last_job_id": null
+    },
+    {
+      "conversation_id": "CONV-7AEC744452854C54",
+      "project_id": "PROJ-DEMO-QAA",
+      "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+      "created_at": "2026-12-28T01:58:53.586Z",
+      "updated_at": "2026-12-28T02:11:09.401Z",
+      "message_count": 2,
+      "last_message_preview": "Procesando tu pedido...",
+      "last_message_role": "assistant",
+      "last_job_kind": "mission",
+      "last_job_id": "MIS-1798423134027-abe525"
+    },
+    {
+      "conversation_id": "CONV-D09F94C9CCB64E5D",
+      "project_id": "PROJ-DEMO-QAA",
+      "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+      "created_at": "2026-12-28T01:36:50.990Z",
+      "updated_at": "2026-12-28T01:58:52.646Z",
+      "message_count": 2,
+      "last_message_preview": "Procesando tu pedido...",
+      "last_message_role": "assistant",
+      "last_job_kind": "mission",
+      "last_job_id": "MIS-1798421811447-83cbd0"
+    },
+    {
+      "conversation_id": "CONV-9ED4F35197B34C28",
+      "project_id": "PROJ-DEMO-QAA",
+      "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+      "created_at": "2026-12-28T01:34:29.331Z",
+      "updated_at": "2026-12-28T01:34:29.832Z",
+      "message_count": 2,
+      "last_message_preview": "Procesando tu pedido...",
+      "last_message_role": "assistant",
+      "last_job_kind": "mission",
+      "last_job_id": "MIS-1798421669786-002589"
+    },
+    {
+      "conversation_id": "CONV-458E62875E2143D2",
+      "project_id": "PROJ-DEMO-QAA",
+      "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+      "created_at": "2026-12-28T01:22:32.945Z",
+      "updated_at": "2026-12-28T01:34:28.310Z",
+      "message_count": 2,
+      "last_message_preview": "Procesando tu pedido...",
+      "last_message_role": "assistant",
+      "last_job_kind": "mission",
+      "last_job_id": "MIS-1798420953415-e2f4f2"
+    },
+    {
+      "conversation_id": "CONV-EB75A97CF3CA43CB",
+      "project_id": "PROJ-DEMO-QAA",
+      "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+      "created_at": "2026-12-28T01:09:40.239Z",
+      "updated_at": "2026-12-28T01:09:40.708Z",
+      "message_count": 2,
+      "last_message_preview": "Procesando tu pedido...",
+      "last_message_role": "assistant",
+      "last_job_kind": "mission",
+      "last_job_id": "MIS-1798420180662-65b708"
+    },
+    {
+      "conversation_id": "CONV-BAB29ADDEA004302",
+      "project_id": "PROJ-DEMO-QAA",
+      "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+      "created_at": "2026-12-28T01:02:00.241Z",
+      "updated_at": "2026-12-28T01:02:00.756Z",
+      "message_count": 2,
+      "last_message_preview": "Procesando tu pedido...",
+      "last_message_role": "assistant",
+      "last_job_kind": "mission",
+      "last_job_id": "MIS-1798419720706-5ff120"
+    },
+    {
+      "conversation_id": "CONV-252EDA54ADFC409E",
+      "project_id": "PROJ-DEMO-QAA",
+      "title": "Revis? la calidad del proyecto y resum? hallazgos.",
+      "created_at": "2026-12-28T01:01:10.873Z",
+      "updated_at": "2026-12-28T01:01:10.905Z",
+      "message_count": 3,
+      "last_message_preview": "Procesando tu pedido...",
+      "last_message_role": "assistant",
+      "last_job_kind": null,
+      "last_job_id": null
+    }
+  ]
+}

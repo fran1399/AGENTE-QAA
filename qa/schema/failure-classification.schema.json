@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Failure Classification",
-  "description": "Formal classification applied to every FAIL before confirming a Bug. Canonical source: docs/AGENT-CONTRACTS.md. FAIL does not equal APP_BUG automatically.",
+  "description": "Formal classification applied to every FAIL before confirming a Bug. Canonical source: docs/reference/AGENT-CONTRACTS.md. FAIL does not equal APP_BUG automatically.",
   "type": "object",
   "properties": {
     "classification_id": { "type": "string", "pattern": "^FC-[A-Za-z0-9._-]+$" },

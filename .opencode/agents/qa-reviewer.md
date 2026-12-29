@@ -1,7 +1,7 @@
 ---
 description: Independent QA reviewer/challenger; audits results and actively challenges important conclusions.
 mode: subagent
-model: opencode/longcat-2.5-preview-free
+model: opencode/nemotron-3.5-super-vl-free
 permissions:
   - action: edit
     resource: "*"

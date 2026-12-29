@@ -1,0 +1,14 @@
+[
+  {
+    "command": "npm run suite -- --suite SUITE-demo-qaa-web --out automation/.runs/m58-e2e-suite-web",
+    "workdir": "C:\\Users\\Frann\\Desktop\\AGENTES\\AGENTE-QAA",
+    "status": "completed",
+    "exit": 0
+  },
+  {
+    "command": "npm run suite -- --suite SUITE-demo-qaa-api --out automation/.runs/m58-e2e-suite-api",
+    "workdir": "C:\\Users\\Frann\\Desktop\\AGENTES\\AGENTE-QAA",
+    "status": "completed",
+    "exit": 0
+  }
+]

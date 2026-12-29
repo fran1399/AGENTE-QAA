@@ -28,6 +28,7 @@ import { ContinuousQualityService } from '../quality/continuous-quality-service.
 import { EvaluationService } from '../evaluation/evaluation-service.js';
 import { AuditService } from '../audit/audit-service.js';
 import { AgentRuntimeService } from '../agents/agent-runtime.js';
+import { AssistantConversationStore } from '../assistant/assistant-conversations.js';
 import { resolveSandboxPolicy } from '../agents/sandbox-provider.js';
 import { AgentRuntimeTaskExecutor } from '../agents/agent-runtime-executor.js';
 import { EnterpriseIntegrationService } from '../integrations/enterprise/enterprise-service.js';
@@ -180,6 +181,7 @@ export class ProjectApiServices {
   readonly automations: M28AutomationService;
   readonly integrations: IntegrationManager;
   readonly missions: AutonomousMissionOrchestrator;
+  readonly assistantConversations: AssistantConversationStore;
   readonly pipeline?: PipelineService;
   private qualityInstance?: ContinuousQualityService;
   private enterpriseInstance?: EnterpriseIntegrationService;
@@ -215,6 +217,10 @@ export class ProjectApiServices {
       rootDir: this.missionsRoot,
       memory: this.memory,
       trace: this.trace,
+      ...(options.now ? { now: options.now } : {}),
+    });
+    this.assistantConversations = new AssistantConversationStore({
+      rootDir: join(this.dataRoot, 'assistant'),
       ...(options.now ? { now: options.now } : {}),
     });
     this.pipeline = options.pipeline;
@@ -362,12 +368,14 @@ export class ProjectApiServices {
 
   listAgents(): Array<Record<string, unknown>> {
     const missions = this.allMissions();
-    return this.missions.registry.list().map((agent) => ({
+    const catalog = this.missions.registry.list();
+    return catalog.map((agent) => ({
       ...agent,
       availability: this.agentAvailability(agent.agent_id, missions),
       missions_count: missions.filter((m) => m.assigned_agents.some((a) => a.agent_id === agent.agent_id)).length,
       active_tasks: missions.flatMap((m) => m.plan.tasks)
         .filter((t) => t.assigned_agent?.agent_id === agent.agent_id && !['COMPLETED', 'CANCELLED', 'SKIPPED'].includes(t.status)).length,
+      delegated_by: catalog.filter((a) => a.delegates_to.includes(agent.agent_id)).map((a) => a.agent_id),
     }));
   }
 
@@ -412,12 +420,15 @@ export class ProjectApiServices {
       agent_id: agent.agent_id,
       description: agent.description,
       mode: agent.mode,
+      model: agent.model,
       specialties: agent.work_types,
       skills: agent.skills,
       skills_source: 'M-26 inferSkills (catalogo por rol; no es una asignacion runtime)',
       tools: agent.allowed_tools,
       permissions: agent.permissions,
       can_delegate: agent.can_delegate,
+      delegates_to: agent.delegates_to,
+      delegated_by: this.missions.registry.list().filter((a) => a.delegates_to.includes(agentId)).map((a) => a.agent_id),
       source: agent.source,
       availability: this.agentAvailability(agentId, missions),
       missions: assignedMissions.map((m) => ({
@@ -1359,6 +1370,7 @@ export class ProjectApiServices {
       tasks: mission.plan.tasks.map(missionTask),
       approvals_pending: mission.approvals.filter((a) => a.status === 'PENDING').length,
       trace_node_ids: [...mission.trace_node_ids],
+      context: { ...mission.context },
       created_at: mission.created_at,
       updated_at: mission.updated_at,
     };

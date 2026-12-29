@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Risk Record",
-  "description": "Risk assessment record. Canonical source: docs/AGENT-CONTRACTS.md and docs/VALIDATION-POLICY.md. HIGH/CRITICAL risk requires the QA Reviewer.",
+  "description": "Risk assessment record. Canonical source: docs/reference/AGENT-CONTRACTS.md and docs/development/VALIDATION-POLICY.md. HIGH/CRITICAL risk requires the QA Reviewer.",
   "type": "object",
   "properties": {
     "risk_id": { "type": "string", "pattern": "^R-[A-Za-z0-9._-]+$" },

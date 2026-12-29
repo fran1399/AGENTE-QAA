@@ -19,7 +19,7 @@ python qa/tools/preflight.py --requirements <requirements.json> [--out <record.j
 - Exit `0` = `READY`, exit `1` = `BLOCKED`, exit `2` = fatal/invalid record.
 - The requirements file declares what the task needs (`need`): runtime, node packages, adapters, browsers, tools, target, credentials, config, Test Data, evidence dir and QA Reviewer requirement.
 - The produced record is validated against `pre-flight-record` (M-01) before use.
-- Format, vocabulary, mapping and examples: `docs/PRE-FLIGHT-CAPABILITIES.md`.
+- Format, vocabulary, mapping and examples: `docs/reference/PRE-FLIGHT-CAPABILITIES.md`.
 
 ## Checks
 

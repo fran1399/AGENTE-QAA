@@ -13,7 +13,16 @@ import { PipelineService, createPipelineProviders, type PipelineProjectConfig } 
 import type { TestExecutor } from '../orchestration/compose.js';
 import { hashApiToken } from './api-auth.js';
 import { QaApiServer } from './api-server.js';
+import { QaApiServices } from './api-services.js';
 import type { ApiServerConfig } from './api-contracts.js';
+import { CommercialStore } from '../commercial/commercial-service.js';
+import { CommercialService } from '../commercial/commercial-service.js';
+import { SandboxBillingProvider } from '../commercial/commercial-billing.js';
+import { TenantStore } from '../security/tenant-store.js';
+import { SecurityStore } from '../security/security-store.js';
+import { SecurityService } from '../security/security-service.js';
+import { TenantService } from '../security/multitenant-service.js';
+import { IntegrationRegistry } from '../integrations/integration-registry.js';
 
 interface Args {
   config: string;
@@ -115,7 +124,55 @@ async function main(): Promise<void> {
   if (args.host) config.host = args.host;
   if (args.port !== undefined && Number.isInteger(args.port)) config.port = args.port;
   const pipeline = buildPipelineForCli(config, { pipelineConfigPath: args.pipelineConfig, explicit: Boolean(args.pipelineConfig), allowUnsignedLocal: args.allowUnsignedLocal });
-  const server = new QaApiServer({ config, ...(pipeline ? { pipeline } : {}) });
+
+  // M-58: cableado real de M-34 (identidad/RBAC), M-47 (multi-tenancy) y M-48
+  // (registro unificado de integraciones). Todos comparten los stores de
+  // automation/.security/ sin duplicar persistencia.
+  const repoRoot = resolve(config.repo_root || process.cwd());
+  const securityRootDir = join(resolve(config.repo_root || process.cwd(), config.root_dir), 'security');
+  const securityStore = new SecurityStore(securityRootDir);
+  const tenantStore = new TenantStore(securityRootDir);
+  const commercialStore = new CommercialStore(securityRootDir);
+  const securityService = new SecurityService({
+    rootDir: securityRootDir,
+    repoRoot,
+    bootstrapKeys: config.auth.keys,
+    knownProjects: config.projects.map((project) => project.project_id),
+  });
+  const tenantService = new TenantService({ tenantStore, securityStore });
+  const commercialService = new CommercialService({
+    store: commercialStore,
+    tenantStore,
+    securityStore,
+  });
+  const sandboxBillingProvider = new SandboxBillingProvider(commercialService);
+  const services = new QaApiServices({
+    repoRoot,
+    rootDir: config.root_dir,
+    projects: config.projects,
+    ...(pipeline ? { pipeline } : {}),
+  });
+  let integrationRegistry: IntegrationRegistry | undefined;
+  const primaryProjectId = config.projects[0]?.project_id;
+  if (primaryProjectId) {
+    const enterpriseFor = (projectId: string) => services.project(projectId).enterpriseIntegrations();
+    integrationRegistry = new IntegrationRegistry({
+      enterprise: enterpriseFor(primaryProjectId),
+      resolveEnterprise: enterpriseFor,
+      security: securityService,
+    });
+  }
+
+  const server = new QaApiServer({
+    config,
+    services,
+    ...(pipeline ? { pipeline } : {}),
+    security: securityService,
+    tenantService,
+    ...(integrationRegistry ? { integrationRegistry } : {}),
+    commercialService,
+    sandboxBillingProvider,
+  });
   const address = await server.start();
   console.log(`[M-31] API v1 escuchando en ${address.base_url}`);
   console.log('[M-31] Autenticacion: Bearer API key local. No es identidad empresarial.');

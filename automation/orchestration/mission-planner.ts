@@ -147,7 +147,9 @@ export class MissionPlanner {
           ? raw.required_evidence
           : DEFAULT_REQUIRED_EVIDENCE[raw.work_type],
         resource_locks: raw.resource_locks ?? [],
-        execution_limit_ms: raw.execution_limit_ms ?? Math.min(30_000, budget.max_duration_ms),
+        // M-58: los agentes reales (OpenCode CLI) pueden superar 30s en una tarea;
+      // el limite por defecto acompana al presupuesto de la mision (tope 5 min).
+      execution_limit_ms: raw.execution_limit_ms ?? Math.min(300_000, budget.max_duration_ms),
         max_attempts: 1 + Math.max(0, budget.max_retries_per_task),
         attempts: 0,
         delegation_depth: 0,

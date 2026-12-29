@@ -1,0 +1,60 @@
+{
+  "report_id": "ER-20261228T020807037Z",
+  "run_id": "R-20261228T020807037Z",
+  "suite_id": "SUITE-demo-qaa-api",
+  "app": "demo-qaa",
+  "platform": "api",
+  "started_at": "2026-12-28T02:08:07.038Z",
+  "ended_at": "2026-12-28T02:08:09.395Z",
+  "duration_ms": 2357,
+  "overall_status": "PASS",
+  "summary": {
+    "selected": 2,
+    "executed": 2,
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "blocked": 0,
+    "skipped": 0,
+    "omitted": 0
+  },
+  "cases": [
+    {
+      "test_case_id": "TC-DEMO-API-1",
+      "title": "GET /api/products returns the valid catalog",
+      "status": "PASS",
+      "duration_ms": 42,
+      "spec": "automation/specs/demo-api/api.spec.ts",
+      "evidence": [
+        "automation/.runs/m58-e2e-suite-api/evidence/TC-DEMO-API-1_assertions.json"
+      ]
+    },
+    {
+      "test_case_id": "TC-DEMO-API-2",
+      "title": "POST /api/orders validates business rules",
+      "status": "PASS",
+      "duration_ms": 59,
+      "spec": "automation/specs/demo-api/api.spec.ts",
+      "evidence": [
+        "automation/.runs/m58-e2e-suite-api/evidence/TC-DEMO-API-2_assertions.json"
+      ]
+    }
+  ],
+  "preflight": {
+    "result": "READY"
+  },
+  "infrastructure_errors": [],
+  "evidence_index": [
+    {
+      "path": "automation/.runs/m58-e2e-suite-api/evidence/TC-DEMO-API-1_assertions.json",
+      "type": "screenshot",
+      "test_case_id": "TC-DEMO-API-1"
+    },
+    {
+      "path": "automation/.runs/m58-e2e-suite-api/evidence/TC-DEMO-API-2_assertions.json",
+      "type": "screenshot",
+      "test_case_id": "TC-DEMO-API-2"
+    }
+  ],
+  "generated_at": "2026-12-28T02:08:09.396Z"
+}

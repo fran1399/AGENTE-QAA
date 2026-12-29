@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Memory Record",
-  "description": "Historical QA memory record. Canonical source: docs/AGENT-CONTRACTS.md. Historical data is not current evidence; a RELEVANT record must reference evidence.",
+  "description": "Historical QA memory record. Canonical source: docs/reference/AGENT-CONTRACTS.md. Historical data is not current evidence; a RELEVANT record must reference evidence.",
   "type": "object",
   "properties": {
     "memory_id": { "type": "string", "pattern": "^MEM-[A-Za-z0-9._-]+$" },

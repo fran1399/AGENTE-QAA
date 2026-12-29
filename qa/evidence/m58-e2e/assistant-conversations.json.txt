@@ -1,0 +1,233 @@
+{
+  "schema_version": 1,
+  "conversations": [
+    {
+      "conversation_id": "CONV-641C70DC2FEB48C8",
+      "project_id": "PROJ-DEMO-QAA",
+      "organization_id": null,
+      "user_id": "USR-de72d648e29b",
+      "title": "Nueva conversación",
+      "created_at": "2026-12-28T01:00:58.847Z",
+      "updated_at": "2026-12-28T01:00:58.847Z",
+      "messages": []
+    },
+    {
+      "conversation_id": "CONV-252EDA54ADFC409E",
+      "project_id": "PROJ-DEMO-QAA",
+      "organization_id": "ORG-cab5b92b-9da",
+      "user_id": "USR-de72d648e29b",
+      "title": "Revis? la calidad del proyecto y resum? hallazgos.",
+      "created_at": "2026-12-28T01:01:10.873Z",
+      "updated_at": "2026-12-28T01:01:10.905Z",
+      "messages": [
+        {
+          "message_id": "MSG-7245E56D13BD4D3A",
+          "role": "user",
+          "text": "Revis? la calidad del proyecto y resum? hallazgos.",
+          "created_at": "2026-12-28T01:01:10.880Z",
+          "updated_at": "2026-12-28T01:01:10.880Z",
+          "status": "done"
+        },
+        {
+          "message_id": "MSG-872D42BE89414589",
+          "role": "user",
+          "text": "?Qu? falta cubrir?",
+          "created_at": "2026-12-28T01:01:10.889Z",
+          "updated_at": "2026-12-28T01:01:10.889Z",
+          "status": "done"
+        },
+        {
+          "message_id": "MSG-F07011F24FEB4A58",
+          "role": "assistant",
+          "text": "Procesando tu pedido...",
+          "created_at": "2026-12-28T01:01:10.897Z",
+          "updated_at": "2026-12-28T01:01:10.905Z",
+          "status": "error",
+          "target_label": "Asignaci?n autom?tica",
+          "error_text": "error de prueba"
+        }
+      ]
+    },
+    {
+      "conversation_id": "CONV-BAB29ADDEA004302",
+      "project_id": "PROJ-DEMO-QAA",
+      "organization_id": "ORG-cab5b92b-9da",
+      "user_id": "USR-de72d648e29b",
+      "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+      "created_at": "2026-12-28T01:02:00.241Z",
+      "updated_at": "2026-12-28T01:02:00.756Z",
+      "messages": [
+        {
+          "message_id": "MSG-A2BB1A1E5C77405B",
+          "role": "user",
+          "text": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+          "created_at": "2026-12-28T01:02:00.677Z",
+          "updated_at": "2026-12-28T01:02:00.677Z",
+          "status": "done"
+        },
+        {
+          "message_id": "MSG-96446643537C43C8",
+          "role": "assistant",
+          "text": "Procesando tu pedido...",
+          "created_at": "2026-12-28T01:02:00.691Z",
+          "updated_at": "2026-12-28T01:02:00.756Z",
+          "status": "processing",
+          "target_label": "Asignación automática",
+          "job_kind": "mission",
+          "job_id": "MIS-1798419720706-5ff120"
+        }
+      ]
+    },
+    {
+      "conversation_id": "CONV-EB75A97CF3CA43CB",
+      "project_id": "PROJ-DEMO-QAA",
+      "organization_id": "ORG-cab5b92b-9da",
+      "user_id": "USR-de72d648e29b",
+      "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+      "created_at": "2026-12-28T01:09:40.239Z",
+      "updated_at": "2026-12-28T01:09:40.708Z",
+      "messages": [
+        {
+          "message_id": "MSG-FA328390E45D43EF",
+          "role": "user",
+          "text": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+          "created_at": "2026-12-28T01:09:40.639Z",
+          "updated_at": "2026-12-28T01:09:40.639Z",
+          "status": "done"
+        },
+        {
+          "message_id": "MSG-8657BA0ABAF74582",
+          "role": "assistant",
+          "text": "Procesando tu pedido...",
+          "created_at": "2026-12-28T01:09:40.652Z",
+          "updated_at": "2026-12-28T01:09:40.708Z",
+          "status": "processing",
+          "target_label": "Asignación automática",
+          "job_kind": "mission",
+          "job_id": "MIS-1798420180662-65b708"
+        }
+      ]
+    },
+    {
+      "conversation_id": "CONV-458E62875E2143D2",
+      "project_id": "PROJ-DEMO-QAA",
+      "organization_id": "ORG-cab5b92b-9da",
+      "user_id": "USR-de72d648e29b",
+      "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+      "created_at": "2026-12-28T01:22:32.945Z",
+      "updated_at": "2026-12-28T01:34:28.310Z",
+      "messages": [
+        {
+          "message_id": "MSG-4CE3684AD1364473",
+          "role": "user",
+          "text": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+          "created_at": "2026-12-28T01:22:33.392Z",
+          "updated_at": "2026-12-28T01:22:33.392Z",
+          "status": "done"
+        },
+        {
+          "message_id": "MSG-54F78472854A4F43",
+          "role": "assistant",
+          "text": "Procesando tu pedido...",
+          "created_at": "2026-12-28T01:22:33.405Z",
+          "updated_at": "2026-12-28T01:34:28.310Z",
+          "status": "done",
+          "target_label": "Asignación automática",
+          "job_kind": "mission",
+          "job_id": "MIS-1798420953415-e2f4f2"
+        }
+      ]
+    },
+    {
+      "conversation_id": "CONV-9ED4F35197B34C28",
+      "project_id": "PROJ-DEMO-QAA",
+      "organization_id": "ORG-cab5b92b-9da",
+      "user_id": "USR-de72d648e29b",
+      "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+      "created_at": "2026-12-28T01:34:29.331Z",
+      "updated_at": "2026-12-28T01:34:29.832Z",
+      "messages": [
+        {
+          "message_id": "MSG-DF0B4531B7B54849",
+          "role": "user",
+          "text": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+          "created_at": "2026-12-28T01:34:29.762Z",
+          "updated_at": "2026-12-28T01:34:29.762Z",
+          "status": "done"
+        },
+        {
+          "message_id": "MSG-18FFE4FB128B4D91",
+          "role": "assistant",
+          "text": "Procesando tu pedido...",
+          "created_at": "2026-12-28T01:34:29.775Z",
+          "updated_at": "2026-12-28T01:34:29.832Z",
+          "status": "processing",
+          "target_label": "Asignación automática",
+          "job_kind": "mission",
+          "job_id": "MIS-1798421669786-002589"
+        }
+      ]
+    },
+    {
+      "conversation_id": "CONV-D09F94C9CCB64E5D",
+      "project_id": "PROJ-DEMO-QAA",
+      "organization_id": "ORG-cab5b92b-9da",
+      "user_id": "USR-de72d648e29b",
+      "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+      "created_at": "2026-12-28T01:36:50.990Z",
+      "updated_at": "2026-12-28T01:58:52.646Z",
+      "messages": [
+        {
+          "message_id": "MSG-2A970A7F342E495D",
+          "role": "user",
+          "text": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+          "created_at": "2026-12-28T01:36:51.426Z",
+          "updated_at": "2026-12-28T01:36:51.426Z",
+          "status": "done"
+        },
+        {
+          "message_id": "MSG-8496562BFDCA4EB6",
+          "role": "assistant",
+          "text": "Procesando tu pedido...",
+          "created_at": "2026-12-28T01:36:51.437Z",
+          "updated_at": "2026-12-28T01:58:52.646Z",
+          "status": "done",
+          "target_label": "Asignación automática",
+          "job_kind": "mission",
+          "job_id": "MIS-1798421811447-83cbd0"
+        }
+      ]
+    },
+    {
+      "conversation_id": "CONV-7AEC744452854C54",
+      "project_id": "PROJ-DEMO-QAA",
+      "organization_id": "ORG-cab5b92b-9da",
+      "user_id": "USR-de72d648e29b",
+      "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+      "created_at": "2026-12-28T01:58:53.586Z",
+      "updated_at": "2026-12-28T02:11:09.401Z",
+      "messages": [
+        {
+          "message_id": "MSG-AD3E5873B6064046",
+          "role": "user",
+          "text": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+          "created_at": "2026-12-28T01:58:54.003Z",
+          "updated_at": "2026-12-28T01:58:54.003Z",
+          "status": "done"
+        },
+        {
+          "message_id": "MSG-08D972F512C647B3",
+          "role": "assistant",
+          "text": "Procesando tu pedido...",
+          "created_at": "2026-12-28T01:58:54.017Z",
+          "updated_at": "2026-12-28T02:11:09.401Z",
+          "status": "done",
+          "target_label": "Asignación automática",
+          "job_kind": "mission",
+          "job_id": "MIS-1798423134027-abe525"
+        }
+      ]
+    }
+  ],
+  "updated_at": "2026-12-28T02:11:09.401Z"
+}

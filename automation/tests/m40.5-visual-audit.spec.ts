@@ -100,12 +100,15 @@ test('3. accesibilidad M-09 en pantallas representativas', async ({ page }) => {
 test('4. busqueda de navegacion y cambio de proyecto funcionan', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await login(page, harness, harness.api.tokens.admin);
+  // M-56: la búsqueda de secciones vive en el modo avanzado.
+  await page.locator('[data-mode-switch="sidebar"] [data-mode-option="advanced"]').click();
   const navSearch = page.getByRole('searchbox', { name: 'Buscar seccion del dashboard' });
+  await expect(navSearch).toBeVisible();
   await navSearch.fill('ejecuciones');
   await expect(page.locator('[data-nav-id="executions"]')).toBeVisible();
   await expect(page.locator('[data-nav-id="quality"]')).toBeHidden();
   await navSearch.fill('');
   await page.getByLabel('Proyecto activo').selectOption('PROJ-OTHER');
-  await expect(page.locator('.stat').filter({ hasText: 'Proyecto' }).first()).toContainText('PROJ-OTHER');
+  await expect(page.locator('.home-project')).toContainText('PROJ-OTHER');
   await screenshot(page, 'project-switch-other');
 });

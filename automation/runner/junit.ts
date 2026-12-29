@@ -5,7 +5,7 @@
 // three formats cannot disagree. The generator never re-runs tests, never
 // invents a result and never classifies a FAIL as a product defect.
 //
-// Status mapping (documented in docs/RUNNER-M03.md §5.1):
+// Status mapping (documented in docs/architecture/RUNNER-M03.md §5.1):
 //   PASS     -> <testcase> with no failure/error/skipped child
 //   FAIL     -> <failure type="FAIL">    (real assertion failure, still
 //                unclassified: a FAIL is not an APP_BUG)

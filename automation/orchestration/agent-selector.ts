@@ -26,11 +26,14 @@ export interface AgentCapability {
   agent_id: string;
   description: string;
   mode: string;
+  model: string;
   work_types: WorkType[];
   skills: string[];
   allowed_tools: string[];
   permissions: AgentPermission[];
   can_delegate: boolean;
+  /** Subagentes a los que este agente puede delegar por permiso explicito. */
+  delegates_to: string[];
   source: string;
   /** Preferencia de desempate para no desplazar agentes core sin una skill requerida. */
   selection_weight?: number;
@@ -43,6 +46,7 @@ export interface AgentRegistry {
 interface ParsedAgent {
   description: string;
   mode: string;
+  model: string;
   permissions: AgentPermission[];
 }
 
@@ -51,6 +55,7 @@ function parseFrontMatter(content: string): ParsedAgent {
   const block = match?.[1] ?? '';
   const description = block.match(/^description:\s*(.+)$/m)?.[1]?.trim() ?? '';
   const mode = block.match(/^mode:\s*(.+)$/m)?.[1]?.trim() ?? '';
+  const model = block.match(/^model:\s*(.+)$/m)?.[1]?.trim() ?? '';
   const permissions: AgentPermission[] = [];
   const lines = block.split(/\r?\n/);
   for (let i = 0; i < lines.length; i += 1) {
@@ -65,7 +70,7 @@ function parseFrontMatter(content: string): ParsedAgent {
       });
     }
   }
-  return { description, mode, permissions };
+  return { description, mode, model, permissions };
 }
 
 /** Registro real de agentes OpenCode; si faltan archivos, devuelve catálogo vacío. */
@@ -88,16 +93,23 @@ export class OpenCodeAgentRegistry implements AgentRegistry {
       const canDelegate = allows.some(
         (a) => a.action === 'subagent' && a.resource !== '*'
       );
+      const delegatesTo = [...new Set(
+        allows
+          .filter((a) => a.action === 'subagent' && a.resource !== '*')
+          .map((a) => a.resource)
+      )].sort();
       const workTypes = inferWorkTypes(agentId, tools, parsed.description, canDelegate);
       catalog.push({
         agent_id: agentId,
         description: parsed.description,
         mode: parsed.mode,
+        model: parsed.model,
         work_types: workTypes,
         skills: inferSkills(agentId),
         allowed_tools: tools,
         permissions: parsed.permissions,
         can_delegate: canDelegate,
+        delegates_to: delegatesTo,
         source: join('.opencode', 'agents', file),
         selection_weight: CORE_AGENTS.has(agentId) ? 0.2 : 0,
       });

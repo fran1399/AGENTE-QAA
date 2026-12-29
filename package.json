@@ -1,8 +1,8 @@
 {
   "name": "agente-qaa-automation",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Reusable automation base (Playwright Test) for the OpenCode QA Agent. Governance stays in QA Core (Python + contracts); this package is the future runner (M-03) and is intentionally decoupled from the qa/ JSON artifacts.",
+  "description": "QANTERA - AI Quality Engineering Platform. Multi-agent QA orchestration, real Playwright automation, evidence-first QA Core and Dashboard.",
   "type": "module",
   "engines": {
     "node": ">=24.0.0 <25.0.0",

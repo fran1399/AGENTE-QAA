@@ -1,0 +1,33 @@
+{
+  "reviewer_agent": "qa-reviewer",
+  "raw_output_file": "qa/evidence/m58-e2e/independent-review-raw.txt",
+  "extraction_note": "La salida cruda del revisor no es JSON estrictamente valido (arrays hermanos mal formados y comillas sin escapar); se preserva textual. Este archivo transcribe fielmente verdict/summary/findings/evidence/blocking_issues para trazabilidad, sin alterar el contenido del revisor.",
+  "verdict": "ACCEPT_WITH_CONDITIONS",
+  "summary": "Cierre local M-58 mayormente sostenido por evidencia: E2E COMPLETED 8/8 (e2e-report.json: mission COMPLETED, progreso 8/8 100%, 8 tareas COMPLETED, runtime 8x exit_code=0 error=null, terminalReached=true, 0 errores consola/pagina/respuestas) y 4/4 demo PASS (web-report.json y api-report.json overall_status PASS 2/2 cada uno, preflight READY). No se exagera: las 10 integraciones quedan 0 operativas (INCOMPLETE/NOT_VERIFIED/NOT_TESTED) y los pendientes BLOCKED/NOT VERIFIED se declaran honestamente en la seccion K. Se acepta con condiciones pendientes de verificacion.",
+  "findings": [
+    "E2E 8/8 COMPLETADO sostenido: e2e-report.json muestra mission COMPLETED, progreso 8/8 (100%), 8 tareas estado COMPLETED, 8 entradas de runtime con exit_code=0 y error=null, terminalReached=true, consoleErrors/pageErrors/failedRequests/badResponses vacios, afterReloadMessages=2.",
+    "4/4 demo PASS sostenido por reportes: web-report.json (SUITE-demo-qaa-web, overall_status PASS, 2 selected/2 executed/2 passed, preflight READY) y api-report.json (SUITE-demo-qaa-api, overall_status PASS, 2/2 passed, preflight READY). Son suites demo (demo-qaa), no pruebas de funcionalidad M-58; esa cobertura esta en spec tests 1-8 y en el E2E del Asistente.",
+    "mission-result.json no se pudo leer completo (truncado a t-1); desde ese archivo no se confirma que las 8 tareas tengan status SUCCESS y result_validated=true, aunque e2e-report.json las corrobora como COMPLETED exit_code=0. Requiere re-verificacion.",
+    "t-5 (test-executor) tuvo reparacion JSON acotada (`],[\"`->`,`) revelada en codigo (agent-runtime-executor.ts parseAgentResult) y doc; no es silenciosa y queda sujeta a validacion de contrato (result_validated), pero debe documentarse como curacion acotada no silenciada.",
+    "Organizaciones/RBAC: spec tests 1-4 validan auth real (401 sin 503), aislamiento entre orgs, RBAC (lead no asigna admin), invitaciones sin accept_token expuesto y entrega NOT_CONFIGURED, contra QaApiServer real con stores temporales. La afirmacion \"por navegador real\" (capturas 10-14) no se verifico en contenido por este reviewer.",
+    "Asistente persistente: spec tests 5-6 y E2E (2 mensajes persitidos, afterReloadMessages=2, recuperacion tras recarga, localStorage solo 2 claves, aislamiento por usuario/org/proyecto, archivo corrupto no sobrescrito) sostienen persistencia y aislamiento. Limite honesto: un solo turno real (previous_requests=[]), sin segunda mision encadenada real.",
+    "Integraciones no exageradas: seccion G declara 0 operativas, todas las 10 conectores INCOMPLETE/NOT_VERIFIED/NOT_TESTED, sin credenciales ni probes remotos; vista legacy M-25 se aclara que no equivale a verificada.",
+    "Pendientes BLOCKED/NOT VERIFIED declarados honestamente en seccion K (integraciones, correo electronico, K8s/Docker/KMS/HSM/IdP, conectividad externa, proveedor LLM distinto de opencode, carga/pentest, segundo turno encadenado). Cierre local aceptable solo con condiciones documentadas."
+  ],
+  "evidence": [
+    "qa/evidence/m58-e2e/e2e-report.json - mission COMPLETED 8/8, runtime 8x COMPLETED exit_code=0, 0 errores consola/pagina/respuestas, afterReloadMessages=2, evidence_files 8 runtime LOG.",
+    "qa/evidence/m58-e2e/mission-result.json - t-1 SUCCESS result_validated=true (lectura truncada, no confirma las 8 tareas).",
+    "qa/evidence/m58-e2e/suites/web-report.json - SUITE-demo-qaa-web overall_status PASS 2/2 passed, preflight READY.",
+    "qa/evidence/m58-e2e/suites/api-report.json - SUITE-demo-qaa-api overall_status PASS 2/2 passed, preflight READY.",
+    "automation/tests/m58-functional-closure.spec.ts - tests 1-8: org auth/RBAC/invitations/comercial, asistente persistencia/aislamiento/corrupcion, contexto conversacional al executor, integraciones auth y estado honesto.",
+    "automation/agents/agent-runtime-executor.ts - parseAgentResult con reparacion JSON acotada gated por result_validated, inyeccion de prior_agent_output y contexto conversacional en el prompt.",
+    "docs/development/M58-FUNCTIONAL-CLOSURE.md - seccion K BLOCKED/NOT VERIFIED honestos; seccion L condiciones de release local/controlado y de produccion.",
+    "automation/api/cli.ts y automation/api/api-server.ts - cableado real de Security/Tenant/Commercial/IntegrationRegistry, auth obligatorio, elimina auth:false, requireOrgMembership/assertCanAssignOrgRole/requireProjectAccess."
+  ],
+  "blocking_issues": [
+    "Confirmar que mission-result.json muestra las 8 tareas con status SUCCESS y result_validated=true (lectura previa truncada solo cubre t-1).",
+    "Documentar la reparacion JSON acotada de t-5 como curacion no silenciosa, sujeta a validacion de contrato; confirmar que no hubo FAIL transformado en PASS silenciado.",
+    "Cambios quedan sin commit por restriccion de mision; el commit/push requiere tarea autorizada posterior (no bloquea release local, si bloquea el productivo).",
+    "Para produccion: credenciales/URLs reales por integracion con probes reales (seccion G), proveedor de correo, QAA_INTEGRATION_MASTER_KEY/TLS/reverse proxy y tokens hasheados productivos (seccion L condiciones 1-3 y 5)."
+  ]
+}

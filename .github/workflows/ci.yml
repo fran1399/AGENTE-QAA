@@ -134,7 +134,7 @@ jobs:
   # GitHub-hosted runners do not have by default. Provision the QAA_LLM_API_KEY
   # repository secret (and, if needed, map agent models to that provider in
   # opencode config) before dispatching; without it this job fails fast and
-  # explicit instead of producing fake greens. See docs/M456-CI-STRATEGY.md.
+  # explicit instead of producing fake greens. See docs/archive/missions/M-41-M-54/M456-CI-STRATEGY.md.
   autonomous:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -154,7 +154,7 @@ jobs:
       - name: Require LLM provider secret
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "::error::Repository secret QAA_LLM_API_KEY is required for the autonomous job (see docs/M456-CI-STRATEGY.md)."
+            echo "::error::Repository secret QAA_LLM_API_KEY is required for the autonomous job (see docs/archive/missions/M-41-M-54/M456-CI-STRATEGY.md)."
             exit 1
           fi
 

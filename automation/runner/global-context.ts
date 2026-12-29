@@ -84,7 +84,7 @@ export function createDefaultGlobalContext(): GlobalContext {
       { agent_id: 'AGENT-test-executor', name: 'Test Executor', role: 'test-executor', capabilities: ['controlled_execution', 'evidence_capture', 'pre_flight'], model: 'opencode/nemotron-3.5-super-vl-free', active: true },
       { agent_id: 'AGENT-test-data', name: 'Test Data', role: 'test-data', capabilities: ['test_data_identification', 'validation', 'traceability'], model: 'opencode/nemotron-3.5-super-vl-free', active: true },
       { agent_id: 'AGENT-bug-analyst', name: 'Bug Analyst', role: 'bug-analyst', capabilities: ['failure_analysis', 'classification', 'reproducibility'], model: 'opencode/nemotron-3.5-super-vl-free', active: true },
-      { agent_id: 'AGENT-qa-reviewer', name: 'QA Reviewer', role: 'qa-reviewer', capabilities: ['independent_review', 'challenge_conclusions'], model: 'opencode/longcat-2.5-preview-free', active: true }
+      { agent_id: 'AGENT-qa-reviewer', name: 'QA Reviewer', role: 'qa-reviewer', capabilities: ['independent_review', 'challenge_conclusions'], model: 'opencode/nemotron-3.5-super-vl-free', active: true }
     ],
     skills: [
       { skill_id: 'SKILL-playwright-qa', domain: 'playwright', version: '1.0.0', active: true },

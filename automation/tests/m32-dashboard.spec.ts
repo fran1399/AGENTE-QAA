@@ -34,12 +34,12 @@ test('1. inicia la aplicacion y autentica contra M-31', async ({ page }) => {
   await page.goto(harness.pageUrl);
   await expect(page.getByRole('heading', { name: 'QANTERA' })).toBeVisible();
   await expect(page.getByText(/AGENTE-QAA technical identifier/)).toBeVisible();
-  await expect(page.getByLabel('API M-31')).toHaveValue(harness.api.baseUrl);
+  await expect(page.getByLabel('Servidor API')).toHaveValue(harness.api.baseUrl);
   await page.getByLabel('API key').fill(harness.api.tokens.admin);
   await page.getByRole('button', { name: 'Ingresar' }).click();
   await expect(page.getByRole('navigation', { name: 'Navegacion principal' })).toBeVisible();
   await expect(page.getByLabel('Proyecto activo')).toHaveValue('PROJ-API');
-  await expect(page.getByRole('heading', { name: 'Resumen general' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Inicio', level: 1 })).toBeVisible();
 });
 
 test('2. navega por todas las secciones autorizadas', async ({ page }) => {
@@ -68,8 +68,8 @@ test('2. navega por todas las secciones autorizadas', async ({ page }) => {
     ['security', 'Seguridad'],
     ['audit', 'Auditoria'],
     ['audit-center', 'Centro de auditoria'],
-    ['configuration', 'Configuracion'],
-    ['overview', 'Resumen general'],
+    ['configuration', 'Configuración'],
+    ['overview', 'Inicio'],
   ];
   for (const [id, title] of sections) {
     await goTo(page, id);
@@ -82,7 +82,7 @@ test('3. rechaza una API key invalida y no entra al Dashboard', async ({ page })
   await page.getByLabel('API key').fill('token-invalido');
   await page.getByRole('button', { name: 'Ingresar' }).click();
   await expect(page.getByRole('heading', { name: 'No se pudo completar la consulta' })).toBeVisible();
-  await expect(page.getByText('API key invalida')).toBeVisible();
+  await expect(page.getByRole('paragraph').filter({ hasText: 'API key invalida' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Navegacion principal' })).toHaveCount(0);
 });
 
@@ -124,16 +124,16 @@ test('7. aislamiento: una key solo ve sus proyectos autorizados', async ({ page 
   await expect(page.getByText('PROJ-API')).toHaveCount(0);
 });
 
-test('8. inicio: indicadores y actividad reciente desde M-31', async ({ page }) => {
-  const executionId = await seedPipelineExecution(harness);
-  const missionId = await seedMission(harness);
+test('8. inicio: trabajos recientes reales desde M-31', async ({ page }) => {
+  await seedPipelineExecution(harness);
+  await seedMission(harness, 'Mision reciente visible en Inicio');
   await login(page, harness, harness.api.tokens.admin);
-  const executionsStat = page.locator('.stat').filter({ hasText: 'Ejecuciones' }).locator('.stat-value');
-  await expect(executionsStat).toHaveText('1');
-  const missionsStat = page.locator('.stat').filter({ hasText: 'Misiones' }).locator('.stat-value');
-  await expect(missionsStat).toHaveText('1');
-  await expect(page.getByText(missionId)).toBeVisible();
-  await expect(page.getByText(executionId).first()).toBeVisible();
+  // M-56: Inicio muestra trabajos recientes comprensibles, sin volcar métricas ni IDs internos.
+  const missionRow = page.locator('.recent-job[data-recent-job^="mission:"]').first();
+  await expect(missionRow).toContainText('Mision reciente visible en Inicio');
+  const executionRow = page.locator('.recent-job[data-recent-job^="execution:"]').first();
+  await expect(executionRow).toContainText('Ejecución de pruebas');
+  await expect(page.locator('.recent-job').first()).toBeVisible();
 });
 test('9. misiones: crear desde UI y abrir detalle con tareas y agentes', async ({ page }) => {
   await login(page, harness, harness.api.tokens.tester);
@@ -349,7 +349,7 @@ test('24. errores de API: servidor M-31 no disponible muestra error controlado',
   await harness.api.server.stop();
   await goTo(page, 'metrics');
   await expect(page.getByRole('heading', { name: 'No se pudo completar la consulta' })).toBeVisible();
-  await expect(page.getByText('No se pudo conectar con la API M-31')).toBeVisible();
+  await expect(page.getByRole('paragraph').filter({ hasText: 'No se pudo conectar con el servidor de QANTERA' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Navegacion principal' })).toBeVisible();
 });
 
@@ -452,10 +452,10 @@ test('31. E2E integrado: mision -> ejecucion -> pipeline -> aprobacion -> audito
 test('32. agentes: catalogo y detalle con permisos, tareas y operaciones no disponibles', async ({ page }) => {
   await login(page, harness, harness.api.tokens.admin);
   await goTo(page, 'agents');
-  const table = page.getByRole('table', { name: 'Agentes disponibles' });
-  await expect(table.locator('tbody tr')).toHaveCount(16);
-  await table.locator('tbody tr').filter({ hasText: 'qa-lead' }).click();
+  await expect(page.locator('.agent-card')).toHaveCount(16);
+  await page.locator('[data-agent-id="qa-lead"]').getByRole('button', { name: 'Ver detalle' }).click();
   await expect(page.getByRole('heading', { name: 'Agente qa-lead' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Configuración avanzada' }).click();
   await expect(page.getByRole('heading', { name: 'Permisos' })).toBeVisible();
   await expect(page.getByText('NO DISPONIBLE').first()).toBeVisible();
 });

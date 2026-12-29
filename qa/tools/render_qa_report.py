@@ -2,7 +2,7 @@
 """Shared HTML report renderer for AGENTE-QAA.
 
 Canonical, reusable renderer for the QA report hierarchy. The order below is the
-single canonical definition in `docs/REPORT-MODES.md` ("Report structure, all
+single canonical definition in `docs/getting-started/REPORT-MODES.md` ("Report structure, all
 surfaces"); the FAST/DETAIL chat reports follow the same order. Every surface
 renders a section only when it has information; never invent data and never
 render an empty section just to fill the template:
@@ -37,7 +37,7 @@ Usage:
 Model (JSON). Validated against the `qa-report-model` contract
 (qa/schema/qa-report-model.schema.json). Every section is optional: omit it (or
 leave it empty) and the section is not rendered. Values use the vocabulary of
-docs/AGENT-CONTRACTS.md (statuses, failure categories, risk levels, confidence).
+docs/reference/AGENT-CONTRACTS.md (statuses, failure categories, risk levels, confidence).
 
 {
   "report_model_id": "QRM-...",

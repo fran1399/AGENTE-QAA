@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reporte de ejecución — SUITE-demo-qaa-api</title>
+  <style>
+    :root {
+      --bg-primary: #0f172a;
+      --bg-secondary: #1e293b;
+      --bg-card: #1e293b;
+      --bg-hover: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border: #334155;
+      --accent: #3b82f6;
+      --pass: #10b981;
+      --fail: #ef4444;
+      --blocked: #f59e0b;
+      --skipped: #6b7280;
+      --shadow: 0 1px 3px rgba(0,0,0,0.3);
+      --radius: 0.75rem;
+    }
+    [data-theme="light"] {
+      --bg-primary: #f8fafc;
+      --bg-secondary: #ffffff;
+      --bg-card: #ffffff;
+      --bg-hover: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    .container { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+
+    /* Header */
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 1rem 1.5rem; background: var(--bg-card);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      margin-bottom: 1.5rem; box-shadow: var(--shadow);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; }
+    .brand-icon { font-size: 1.5rem; }
+    .brand-text { font-weight: 700; font-size: 1.1rem; color: var(--text-primary); }
+    .theme-toggle {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.5rem 1rem; background: var(--bg-hover); border: 1px solid var(--border);
+      border-radius: var(--radius); cursor: pointer; font-size: 0.875rem;
+      color: var(--text-primary); transition: all 0.2s ease;
+    }
+    .theme-toggle:hover { background: var(--border); }
+    .theme-toggle:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Hero */
+    .hero {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 2rem; margin-bottom: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+    .hero-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+    .suite-name { font-size: 1.5rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.25rem; }
+    .run-ref { font-family: 'SF Mono', 'Consolas', monospace; font-size: 0.875rem; color: var(--text-muted); }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.75rem 1.5rem; border-radius: var(--radius);
+      font-weight: 700; font-size: 1.125rem; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .status-badge.pass { background: rgba(16, 185, 129, 0.15); color: var(--pass); border: 1px solid var(--pass); }
+    .status-badge.fail { background: rgba(239, 68, 68, 0.15); color: var(--fail); border: 1px solid var(--fail); }
+    .status-badge.blocked { background: rgba(245, 158, 11, 0.15); color: var(--blocked); border: 1px solid var(--blocked); }
+    .status-badge.skipped { background: rgba(107, 114, 128, 0.15); color: var(--skipped); border: 1px solid var(--skipped); }
+    .status-badge.partial { background: rgba(59, 130, 246, 0.15); color: var(--accent); border: 1px solid var(--accent); }
+    .meta-row { display: flex; gap: 1.5rem; flex-wrap: wrap; font-size: 0.875rem; color: var(--text-secondary); }
+    .meta-item { display: flex; align-items: center; gap: 0.35rem; }
+    .meta-label { color: var(--text-muted); }
+
+    /* Tabs */
+    .tabs { margin-bottom: 1.5rem; }
+    .tablist {
+      display: flex; gap: 0.5rem; border-bottom: 1px solid var(--border);
+      overflow-x: auto; padding-bottom: 0;
+    }
+    .tab {
+      appearance: none; border: 1px solid transparent; border-bottom: none;
+      background: transparent; color: var(--text-secondary);
+      padding: 0.75rem 1.25rem; font-size: 0.95rem; font-weight: 600;
+      border-radius: var(--radius) var(--radius) 0 0; cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .tab[aria-selected="true"] {
+      background: var(--bg-card); color: var(--text-primary);
+      border-color: var(--border); border-bottom: 1px solid var(--bg-card);
+      margin-bottom: -1px;
+    }
+    .tab:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+    [role="tabpanel"] { outline: none; }
+    [role="tabpanel"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    [hidden] { display: none !important; }
+
+    /* Summary cards */
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1rem; margin-bottom: 1.5rem;
+    }
+    .summary-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.25rem; box-shadow: var(--shadow);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .summary-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .summary-card .value { font-size: 2.25rem; font-weight: 700; line-height: 1; margin-bottom: 0.5rem; }
+    .summary-card .label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .summary-card.total .value { color: var(--accent); }
+    .summary-card.pass .value { color: var(--pass); }
+    .summary-card.fail .value { color: var(--fail); }
+    .summary-card.blocked .value { color: var(--blocked); }
+    .summary-card.skipped .value { color: var(--skipped); }
+    .summary-card.error .value { color: #f97316; }
+
+    /* Sections */
+    .card-section {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+    .card-section h2 {
+      font-size: 1.125rem; font-weight: 600; margin-bottom: 1rem;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .section-icon { font-size: 1.25rem; }
+
+    /* Table */
+    .table-wrapper { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    th, td { padding: 0.875rem 1rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--bg-hover); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover { background: var(--bg-hover); }
+    .mono { font-family: 'SF Mono', 'Consolas', monospace; font-size: 0.8rem; }
+    .title-cell { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .error { color: var(--fail); }
+    .error[title] { cursor: help; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      padding: 0.35rem 0.75rem; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.025em; white-space: nowrap;
+    }
+    .badge.pass { background: rgba(16, 185, 129, 0.15); color: var(--pass); }
+    .badge.fail { background: rgba(239, 68, 68, 0.15); color: var(--fail); }
+    .badge.blocked { background: rgba(245, 158, 11, 0.15); color: var(--blocked); }
+    .badge.skipped { background: rgba(107, 114, 128, 0.15); color: var(--skipped); }
+    .badge.partial { background: rgba(59, 130, 246, 0.15); color: var(--accent); }
+
+    /* Detail grids */
+    .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+    .detail-item { display: flex; flex-direction: column; gap: 0.35rem; }
+    .detail-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .blocked-reasons { margin-top: 1rem; }
+    .blocked-reasons ul { margin-top: 0.5rem; padding-left: 1.25rem; }
+    .blocked-reasons li { color: var(--fail); font-size: 0.875rem; }
+    .blocked-hint { margin-top: 1rem; color: var(--text-secondary); font-size: 0.875rem; }
+
+    /* Metrics */
+    .metrics-row { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+    .metric { display: flex; flex-direction: column; gap: 0.25rem; }
+    .metric-value { font-size: 1.5rem; font-weight: 700; color: var(--text-primary); }
+    .metric-label { font-size: 0.75rem; color: var(--text-muted); }
+
+    /* Lists */
+    ul.ev { list-style: none; padding: 0; margin: 0; }
+    ul.ev li { margin-bottom: 0.25rem; }
+    ul.ev li:last-child { margin-bottom: 0; }
+    .error-list { list-style: none; padding: 0; }
+    .error-list li { padding: 0.5rem 0.75rem; background: rgba(239, 68, 68, 0.1); border-left: 3px solid var(--fail); margin-bottom: 0.5rem; border-radius: 0.25rem; }
+
+    /* Links */
+    .link { color: var(--accent); text-decoration: none; word-break: break-all; }
+    .link:hover { text-decoration: underline; }
+    .missing { color: var(--blocked); font-size: 0.75rem; }
+
+    /* M-07 comparison */
+    .comparison-empty {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1.5rem; box-shadow: var(--shadow); display: grid; gap: 0.75rem;
+    }
+    .run-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+    .run-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1rem; box-shadow: var(--shadow); display: grid; gap: 0.35rem;
+    }
+    .run-card-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .mini { font-size: 0.75rem; color: var(--text-muted); }
+    .compare-note { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem; }
+    .compare-warning {
+      grid-column: 1 / -1; padding: 0.5rem 0.75rem; border-left: 3px solid var(--blocked);
+      background: rgba(245, 158, 11, 0.1); color: var(--text-primary); font-size: 0.85rem;
+      border-radius: 0.25rem; margin-bottom: 0.5rem;
+    }
+    .compare-table th[scope="col"] { position: sticky; top: 0; z-index: 1; }
+    .cmp-case { min-width: 240px; text-transform: none; letter-spacing: 0; font-size: 0.8rem; }
+    .cmp-case > div { margin-top: 0.25rem; color: var(--text-secondary); font-weight: 400; }
+    .cmp-missing { color: var(--text-muted); font-style: italic; }
+    .cmp-error { color: var(--fail); font-size: 0.75rem; margin-top: 0.35rem; max-width: 260px; }
+    .cell-links { display: flex; flex-wrap: wrap; gap: 0.35rem 0.6rem; margin-top: 0.4rem; font-size: 0.75rem; }
+    .ev-link { white-space: nowrap; }
+    .tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem; }
+    .tag { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.2rem 0.45rem; border-radius: 999px; }
+    .tag.discrepancy { background: rgba(245, 158, 11, 0.18); color: var(--blocked); }
+    .tag.not-comparable { background: rgba(239, 68, 68, 0.15); color: var(--fail); }
+    .tag.incomplete { background: rgba(107, 114, 128, 0.2); color: var(--text-secondary); }
+    .discrepancy-row td, .discrepancy-row th { background: rgba(245, 158, 11, 0.07); }
+    .not-comparable-row td, .not-comparable-row th { background: rgba(239, 68, 68, 0.05); }
+    .shot-title { font-size: 1.05rem; margin: 1.5rem 0 0.5rem; }
+    .shot-group { margin-bottom: 1.5rem; }
+    .shot-group h3 { font-size: 0.95rem; margin-bottom: 0.5rem; }
+    .shot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .shot-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 0.75rem; display: grid; gap: 0.4rem;
+    }
+    .shot-card img {
+      width: 100%; height: auto; max-height: 420px; object-fit: contain;
+      background: #fff; border: 1px solid var(--border); border-radius: 0.4rem;
+    }
+    .no-shot {
+      min-height: 140px; display: flex; align-items: center; justify-content: center;
+      border: 1px dashed var(--border); border-radius: 0.4rem; color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    /* M-08 visual comparison */
+    .visual-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .visual-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1rem; box-shadow: var(--shadow);
+      display: grid; gap: 0.75rem;
+    }
+    .visual-card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 0.5rem;
+    }
+    .visual-metrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 0.5rem; margin: 0.5rem 0;
+    }
+    .visual-images {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.75rem; margin-top: 0.5rem;
+    }
+    .visual-image {
+      background: var(--bg-secondary); border: 1px solid var(--border);
+      border-radius: 0.4rem; padding: 0.5rem; display: grid; gap: 0.35rem;
+    }
+    .summary-tag { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem; }
+
+    /* M-09 accessibility section */
+    .a11y-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .a11y-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1rem; box-shadow: var(--shadow);
+      display: grid; gap: 0.75rem;
+    }
+    .a11y-card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 0.5rem;
+    }
+    .a11y-metrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 0.5rem; margin: 0.5rem 0;
+    }
+    .a11y-metric {
+      background: var(--bg-secondary); border-radius: 0.4rem; padding: 0.5rem;
+      display: grid; gap: 0.25rem;
+    }
+    .a11y-metric-value { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); }
+    .a11y-metric-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; }
+    .a11y-finding {
+      background: var(--bg-secondary); border-left: 3px solid var(--border);
+      border-radius: 0.25rem; padding: 0.5rem 0.75rem; margin-bottom: 0.5rem;
+      font-size: 0.85rem;
+    }
+    .a11y-finding.critical { border-left-color: var(--fail); }
+    .a11y-finding.serious { border-left-color: var(--blocked); }
+    .a11y-finding.moderate { border-left-color: #f59e0b; }
+    .a11y-finding.minor { border-left-color: var(--text-muted); }
+    .a11y-finding-severity {
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase; margin-bottom: 0.25rem;
+    }
+    .a11y-finding.critical .a11y-finding-severity { color: var(--fail); }
+    .a11y-finding.serious .a11y-finding-severity { color: var(--blocked); }
+    .a11y-finding.moderate .a11y-finding-severity { color: #f59e0b; }
+    .a11y-finding.minor .a11y-finding-severity { color: var(--text-muted); }
+    .a11y-rule-id { font-family: 'SF Mono', 'Consolas', monospace; font-size: 0.75rem; color: var(--text-muted); }
+    .a11y-remediation { font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem; }
+    .a11y-manual { font-size: 0.8rem; color: var(--text-muted); font-style: italic; }
+    .footer {
+      text-align: center; padding: 1.5rem; color: var(--text-muted);
+      font-size: 0.875rem; margin-top: 2rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .container { padding: 1rem; }
+      .header { flex-direction: column; align-items: flex-start; }
+      .hero { padding: 1.5rem; }
+      .hero-header { flex-direction: column; }
+      .summary-grid { grid-template-columns: repeat(2, 1fr); }
+      .metrics-row { gap: 1rem; }
+      .title-cell { max-width: 150px; }
+    }
+    @media (max-width: 480px) {
+      .summary-grid { grid-template-columns: 1fr; }
+      .meta-row { flex-direction: column; gap: 0.5rem; }
+    }
+
+    /* Print */
+    @media print {
+      .theme-toggle, .tabs { display: none; }
+      .header { position: static; }
+      body { background: white; color: black; }
+      [hidden] { display: block !important; }
+    }
+
+    /* Executive summary / conclusion (shared report hierarchy) */
+    .exec-list { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+    .exec-list li { font-size: 0.9rem; }
+    .exec-k { color: var(--text-muted); font-weight: 700; }
+    .conclusion-text { font-size: 0.92rem; color: var(--text-secondary); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-icon">🧪</span>
+        <span class="brand-text">AGENTE-QAA</span>
+      </div>
+      <button class="theme-toggle" onclick="toggleTheme()" aria-label="Cambiar tema claro/oscuro">
+        <span id="theme-icon">🌙</span>
+        <span id="theme-text">Modo oscuro</span>
+      </button>
+    </header>
+
+    <div class="hero">
+      <div class="hero-header">
+        <div>
+          <div class="suite-name">SUITE-demo-qaa-api</div>
+          <div class="run-ref">R-20261228T020807037Z</div>
+        </div>
+        <div class="status-badge pass">
+          ✓ PASS
+        </div>
+      </div>
+      <div class="meta-row">
+        <div class="meta-item"><span class="meta-label">App:</span> demo-qaa</div>
+        <div class="meta-item"><span class="meta-label">Plataforma:</span> api</div>
+        
+        <div class="meta-item"><span class="meta-label">Inicio:</span> 27/12/2026, 11:08:07</div>
+        <div class="meta-item"><span class="meta-label">Duración:</span> 2.36s</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tablist" role="tablist" aria-label="Secciones del reporte">
+        <button class="tab" type="button" role="tab" id="tab-summary" aria-selected="true" aria-controls="panel-summary" tabindex="0">Resumen</button>
+        <button class="tab" type="button" role="tab" id="tab-compare" aria-selected="false" aria-controls="panel-compare" tabindex="-1">Comparativa</button>
+        <button class="tab" type="button" role="tab" id="tab-a11y" aria-selected="false" aria-controls="panel-a11y" tabindex="-1">Accesibilidad</button>
+      </div>
+    </div>
+
+    <section id="panel-summary" role="tabpanel" aria-labelledby="tab-summary" tabindex="0">
+      <section class="card-section">
+        <h2><span class="section-icon">🗣️</span> Resumen ejecutivo</h2>
+        <ul class="exec-list">
+          <li><span class="exec-k">Qué se probó:</span> demo-qaa · api · suite SUITE-demo-qaa-api · 2 Test Case(s) seleccionado(s).</li>
+          <li><span class="exec-k">Qué funcionó:</span> 2 de 2 en PASS.</li>
+          <li><span class="exec-k">Problemas encontrados:</span> sin FAIL ni errores.</li>
+          <li><span class="exec-k">Sin verificar / bloqueado:</span> nada pendiente.</li>
+          <li><span class="exec-k">Reporte:</span> <span class="mono">report.html</span> (este archivo) y <span class="mono">report.json</span> en la carpeta de la corrida.</li>
+        </ul>
+      </section>
+
+      <div class="summary-grid">
+        <div class="summary-card total"><div class="value">2</div><div class="label">Seleccionados</div></div>
+        <div class="summary-card pass"><div class="value">2</div><div class="label">PASS</div></div>
+        <div class="summary-card fail"><div class="value">0</div><div class="label">FAIL</div></div>
+        <div class="summary-card error"><div class="value">0</div><div class="label">Errores</div></div>
+        <div class="summary-card blocked"><div class="value">0</div><div class="label">BLOCKED</div></div>
+        <div class="summary-card skipped"><div class="value">0</div><div class="label">SKIPPED</div></div>
+        <div class="summary-card total"><div class="value">0</div><div class="label">No ejecutados</div></div>
+      </div>
+
+      <section class="card-section">
+        <h2><span class="section-icon">📋</span> Casos de prueba</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>Título</th><th>Estado</th><th>Duración</th><th>Error</th><th>Motivo del bloqueo</th><th>Evidencia</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr id="case-TC-DEMO-API-1">
+      <td class="mono">TC-DEMO-API-1</td>
+      
+      <td class="title-cell">GET /api/products returns the valid catalog</td>
+      <td><span class="badge pass">✓ PASS</span></td>
+      <td class="mono">42ms</td>
+      <td>—</td>
+      <td>—</td>
+      <td><ul class="ev"><li><a href="evidence/TC-DEMO-API-1_assertions.json">automation/.runs/m58-e2e-suite-api/evidence/TC-DEMO-API-1_assertions.json</a></li></ul></td>
+    </tr>
+<tr id="case-TC-DEMO-API-2">
+      <td class="mono">TC-DEMO-API-2</td>
+      
+      <td class="title-cell">POST /api/orders validates business rules</td>
+      <td><span class="badge pass">✓ PASS</span></td>
+      <td class="mono">59ms</td>
+      <td>—</td>
+      <td>—</td>
+      <td><ul class="ev"><li><a href="evidence/TC-DEMO-API-2_assertions.json">automation/.runs/m58-e2e-suite-api/evidence/TC-DEMO-API-2_assertions.json</a></li></ul></td>
+    </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      
+  <section class="card-section">
+    <h2><span class="section-icon">🛫</span> Verificación previa (pre-flight)</h2>
+    <div class="detail-grid">
+      <div class="detail-item">
+        <span class="detail-label">Resultado</span>
+        <span class="badge ready">? READY</span>
+      </div>
+      
+    </div>
+    
+    
+  </section>
+      
+      
+      
+  <section class="card-section">
+    <h2><span class="section-icon">📎</span> Índice de evidencia</h2>
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th>Ruta</th><th>Tipo</th><th>Caso de prueba</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="mono"><a href="evidence/TC-DEMO-API-1_assertions.json" class="link">automation/.runs/m58-e2e-suite-api/evidence/TC-DEMO-API-1_assertions.json</a></td>
+            <td>screenshot</td>
+            <td class="mono">TC-DEMO-API-1</td>
+            
+          </tr><tr>
+            <td class="mono"><a href="evidence/TC-DEMO-API-2_assertions.json" class="link">automation/.runs/m58-e2e-suite-api/evidence/TC-DEMO-API-2_assertions.json</a></td>
+            <td>screenshot</td>
+            <td class="mono">TC-DEMO-API-2</td>
+            
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+      <section class="card-section">
+        <h2><span class="section-icon">🏁</span> Conclusión</h2>
+        <p class="conclusion-text">La ejecución terminó en PASS, sin errores de infraestructura. Los resultados se derivan de esta corrida; la confirmación de Bugs y la validación independiente corresponden al análisis de QA (Bug Analyst / QA Reviewer).</p>
+      </section>
+    </section>
+
+    <section id="panel-compare" role="tabpanel" aria-labelledby="tab-compare" tabindex="0" hidden>
+      <div class="card-section">
+        <h2><span class="section-icon">🆚</span> Comparativa de navegadores</h2>
+        <div class="comparison-empty">
+      <p><strong>No hay al menos dos ejecuciones comparables.</strong></p>
+      <p>Esta corrida no incluye una matriz de navegadores (modo predeterminado: Chromium). La comparación funcional y de capturas necesita dos o más ejecuciones de la misma suite en navegadores distintos con resultados de Test Cases.</p>
+      <p>Para habilitarla, ejecutá la suite con <span class="mono">--browsers chromium,firefox</span> (o <span class="mono">--browsers chromium,firefox,webkit</span>). La pestaña permanece disponible siempre, pero no se muestra una tabla vacía.</p>
+      <p class="mini">Esta vista no inventa resultados ni relaciones entre pruebas que no sean equivalentes.</p>
+    </div>
+      </div>
+    </section>
+
+    <section id="panel-a11y" role="tabpanel" aria-labelledby="tab-a11y" tabindex="0" hidden>
+      <div class="card-section">
+        <h2><span class="section-icon">♿</span> Accesibilidad (M-09)</h2>
+        
+      </div>
+    </section>
+
+    <div class="footer">
+      ID de reporte: <span class="mono">ER-20261228T020807037Z</span> ·
+      Generado: 27/12/2026, 11:08:09
+    </div>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const html = document.documentElement;
+      const current = html.getAttribute('data-theme');
+      const next = current === 'light' ? 'dark' : 'light';
+      html.setAttribute('data-theme', next);
+      const icon = document.getElementById('theme-icon');
+      const text = document.getElementById('theme-text');
+      if (next === 'light') {
+        icon.textContent = '☀️';
+        text.textContent = 'Modo claro';
+      } else {
+        icon.textContent = '🌙';
+        text.textContent = 'Modo oscuro';
+      }
+    }
+    // Set default theme
+    if (!document.documentElement.getAttribute('data-theme')) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+
+    // M-07: accessible tabs (WAI-ARIA, roving tabindex, arrow/Home/End keys).
+    (function initTabs() {
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+      const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+      if (tabs.length === 0) return;
+
+      function panelFor(tab) {
+        const id = tab.getAttribute('aria-controls');
+        return id ? document.getElementById(id) : null;
+      }
+
+      function select(tab, focus) {
+        for (const t of tabs) {
+          const selected = t === tab;
+          t.setAttribute('aria-selected', String(selected));
+          t.setAttribute('tabindex', selected ? '0' : '-1');
+          const panel = panelFor(t);
+          if (panel) panel.hidden = !selected;
+        }
+        if (focus) tab.focus();
+      }
+
+      for (const tab of tabs) {
+        tab.addEventListener('click', () => select(tab, false));
+        tab.addEventListener('keydown', (event) => {
+          const index = tabs.indexOf(tab);
+          let target = null;
+          if (event.key === 'ArrowRight') target = tabs[(index + 1) % tabs.length];
+          else if (event.key === 'ArrowLeft') target = tabs[(index - 1 + tabs.length) % tabs.length];
+          else if (event.key === 'Home') target = tabs[0];
+          else if (event.key === 'End') target = tabs[tabs.length - 1];
+          if (target) {
+            event.preventDefault();
+            select(target, true);
+          }
+        });
+      }
+
+      const initial = tabs.find((t) => t.getAttribute('aria-selected') === 'true') ?? tabs[0];
+      select(initial, false);
+      for (const panel of panels) {
+        if (!tabs.some((t) => panelFor(t) === panel)) panel.hidden = true;
+      }
+    })();
+  </script>
+</body>
+</html>

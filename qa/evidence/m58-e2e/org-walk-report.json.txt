@@ -1,0 +1,48 @@
+{
+  "startedAt": "2026-12-28T01:12:37.690Z",
+  "steps": [
+    {
+      "file": "10-organizaciones.png",
+      "note": "Organizaciones reales con alta desde UI",
+      "url": "http://127.0.0.1:3100/?api=http%3A%2F%2F127.0.0.1%3A3000#/organizations",
+      "takenAt": "2026-12-28T01:12:40.405Z"
+    },
+    {
+      "file": "11-equipos.png",
+      "note": "Alta real de equipo en organizacion",
+      "url": "http://127.0.0.1:3100/?api=http%3A%2F%2F127.0.0.1%3A3000#/organizations",
+      "takenAt": "2026-12-28T01:12:41.336Z"
+    },
+    {
+      "file": "12-invitaciones.png",
+      "note": "Invitacion real creada; envio pendiente de configuracion",
+      "url": "http://127.0.0.1:3100/?api=http%3A%2F%2F127.0.0.1%3A3000#/organizations",
+      "takenAt": "2026-12-28T01:12:42.338Z"
+    },
+    {
+      "file": "13-invitacion-revocada.png",
+      "note": "Invitacion revocada desde UI",
+      "url": "http://127.0.0.1:3100/?api=http%3A%2F%2F127.0.0.1%3A3000#/organizations",
+      "takenAt": "2026-12-28T01:12:48.813Z"
+    },
+    {
+      "file": "14-integraciones.png",
+      "note": "Estado real de integraciones (catalogo y sin credenciales)",
+      "url": "http://127.0.0.1:3100/?api=http%3A%2F%2F127.0.0.1%3A3000#/integrations",
+      "takenAt": "2026-12-28T01:12:51.407Z"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "badResponses": [],
+  "checks": {
+    "existingOrgVisible": true,
+    "createdOrg": "Org UI M58 60141",
+    "createdTeam": "Equipo UI M58",
+    "invitationCreated": true,
+    "invitationRevoked": true,
+    "integrationsText": "Integraciones Adaptadores M-25. CONFIGURED o AUTHENTICATED no equivale a integracion remota verificada. ADAPTADORES 5 M-25 BLOCKED 4 estado derivado del motor PREPARED 1 estado derivado del motor Adaptadores Buscar Integraciones disponibles ADAPTADOR NOMBRE PLATAFORMA ESTADO M-25 DISPONIBILIDAD FALTA CONFIG FALTAN CREDENCIALES ULTIMO CHEQUEO figma Figma Adapter figma NOT_CONFIGURED BLOCKED file_key FIGMA_API_TOKEN 27/12/2026, 10:12:48 database Database Adapter database NOT_CONFIGURED BLOCKED engine, host, port, database, username DATABASE_URL 27/12/2026, 10:12:48 cloudwatch CloudWatch Adapter cloudwatch NOT_CONFIGURED BLOCKED region, log_group CLOUDWATCH_ACCESS_KEY, CLOUDWATCH_SECRET_KEY 27/12/2026, 10:12:48 gitlab GitLab Adapter gitlab NOT_CONFIGURED BLOCKED project_id GITLAB_API_TOKEN 27/12/2026, 10:12:48 jira-xray Jira/Xray Adapter jira CONFIGURED PREPARED - JIRA_API_TOKEN, JIRA_SERVER_URL 27/12/2026, 10:12:48 CONECTORES 10 catalogo Enterprise CONEXIONES 0 persistidas VERIFICADAS 0 solo con probe verificado SECRETOS CIFRADOS AES-256-GCM; nunca en API Catalogo Enterprise Buscar Catalogo Enterprise CONECTOR FAMILIA ORIGEN CAPACIDADES CONFIG REQUERIDA SECRETOS REQUERIDOS CONEXION cloudwatch CLOUDWATCH M-25 3 region, log_group CLOUDWATCH_ACCESS_KEY, CLOUDWATCH_SECRET_KEY NOT_CONFIGURED database-mariadb DATABASE M-25 2 engine, host, port, database, username DATABASE_URL NOT_CONFIGURED database-mongodb DATABASE M-25 2 engine, host, port, database, username DATABASE_URL NOT_CONFI"
+  },
+  "finishedAt": "2026-12-28T01:12:51.407Z"
+}

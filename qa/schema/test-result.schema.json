@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Test Result",
-  "description": "Result of a single test execution. Canonical source: docs/AGENT-CONTRACTS.md. A FAIL must carry a Failure Classification; the validator never turns a FAIL into a PASS.",
+  "description": "Result of a single test execution. Canonical source: docs/reference/AGENT-CONTRACTS.md. A FAIL must carry a Failure Classification; the validator never turns a FAIL into a PASS.",
   "type": "object",
   "properties": {
     "test_id": { "type": "string", "minLength": 1 },

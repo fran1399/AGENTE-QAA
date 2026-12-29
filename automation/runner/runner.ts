@@ -5,7 +5,7 @@
  * Executes persisted automated Test Cases (Playwright Test, Web + API) through
  * reproducible CLI commands, without requiring an AI model for each step.
  *
- * Flow per run (documented in docs/RUNNER-M03.md):
+ * Flow per run (documented in docs/architecture/RUNNER-M03.md):
  *   1. load + validate a suite manifest (automation/manifests/<suite_id>.json);
  *   2. resolve the selected Test Cases and their spec files;
  *   3. start the suite's isolated web server (if declared);

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Data Verification",
-  "description": "Result of a QA data verification against a read-only database. Canonical source: docs/AGENT-CONTRACTS.md. Records the query, expected condition, actual result, and evidence.",
+  "description": "Result of a QA data verification against a read-only database. Canonical source: docs/reference/AGENT-CONTRACTS.md. Records the query, expected condition, actual result, and evidence.",
   "type": "object",
   "properties": {
     "verification_id": { "type": "string", "pattern": "^DV-[A-Za-z0-9._-]+$" },

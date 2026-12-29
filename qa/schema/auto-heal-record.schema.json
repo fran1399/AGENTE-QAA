@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Auto-Heal Record",
-  "description": "Structured record of ONE M-05 selector-recovery attempt. Canonical source: docs/AUTO-HEALING.md and docs/AGENT-CONTRACTS.md. Every attempt keeps the original selector, the evaluated candidates with accept/reject reasons, the mode, whether recovery was used, the post-verification result, evidence references and a confidence. A record NEVER changes Expected Results, NEVER converts FAIL into PASS and NEVER classifies a Bug: status stays as produced by the assertions.",
+  "description": "Structured record of ONE M-05 selector-recovery attempt. Canonical source: docs/architecture/AUTO-HEALING.md and docs/reference/AGENT-CONTRACTS.md. Every attempt keeps the original selector, the evaluated candidates with accept/reject reasons, the mode, whether recovery was used, the post-verification result, evidence references and a confidence. A record NEVER changes Expected Results, NEVER converts FAIL into PASS and NEVER classifies a Bug: status stays as produced by the assertions.",
   "type": "object",
   "properties": {
     "heal_id": { "type": "string", "pattern": "^AH-[A-Za-z0-9._-]+$" },

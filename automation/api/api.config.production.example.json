@@ -1,5 +1,5 @@
 {
-  "_comment": "Ejemplo M-43 para produccion detras de un proxy TLS (ver docs/M43-DEPLOYMENT.md y docs/M43-REVERSE-PROXY.example.conf). SIN SECRETOS: reemplazar cada SHA-256 con `node automation/.dist/api/cli.js --hash-token <token>` y ajustar rutas absolutas del entorno. La master key del vault va por la variable de entorno QAA_INTEGRATION_MASTER_KEY, nunca en este archivo.",
+  "_comment": "Ejemplo M-43 para produccion detras de un proxy TLS (ver docs/archive/missions/M-41-M-54/M43-DEPLOYMENT.md y docs/M43-REVERSE-PROXY.example.conf). SIN SECRETOS: reemplazar cada SHA-256 con `node automation/.dist/api/cli.js --hash-token <token>` y ajustar rutas absolutas del entorno. La master key del vault va por la variable de entorno QAA_INTEGRATION_MASTER_KEY, nunca en este archivo.",
   "host": "127.0.0.1",
   "port": 3000,
   "api_version": "v1",

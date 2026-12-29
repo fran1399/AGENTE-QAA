@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Suite Manifest",
-  "description": "Definition-only suite manifest consumed by the runner (M-03/M-07). It associates Test Case identifiers with Playwright specs and declares the pre-flight requirements. It is NOT a Test Case result record: result fields (status/severity/priority/confidence) belong to Test Case artifacts and are not required here. Canonical source: docs/RUNNER-M03.md.",
+  "description": "Definition-only suite manifest consumed by the runner (M-03/M-07). It associates Test Case identifiers with Playwright specs and declares the pre-flight requirements. It is NOT a Test Case result record: result fields (status/severity/priority/confidence) belong to Test Case artifacts and are not required here. Canonical source: docs/architecture/RUNNER-M03.md.",
   "type": "object",
   "properties": {
     "suite_id": { "type": "string", "pattern": "^SUITE-[A-Za-z0-9._-]+$" },

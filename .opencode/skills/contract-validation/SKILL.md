@@ -9,7 +9,7 @@ compatibility: opencode
 ## Purpose
 
 Reusable procedure to verify that QA artifacts conform to their contracts
-(`docs/AGENT-CONTRACTS.md`) using the executable validator and the JSON Schemas
+(`docs/reference/AGENT-CONTRACTS.md`) using the executable validator and the JSON Schemas
 in `qa/schema/`. It is a gatekeeper: it reports conformance, it never decides the
 QA outcome and never rewrites an artifact.
 
@@ -46,4 +46,4 @@ QA outcome and never rewrites an artifact.
   artifacts and their reasons instead of consolidating over them.
 - Validation is structural + rule-based; it does not replace the QA Reviewer.
   Evidence truthfulness and sufficiency remain a human/QA-Reviewer judgement.
-- Full reference: `docs/CONTRACTS-VALIDATION.md`.
+- Full reference: `docs/development/CONTRACTS-VALIDATION.md`.

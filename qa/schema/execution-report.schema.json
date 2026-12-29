@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Execution Report",
-  "description": "Complete execution report for a runner suite run. Canonical source: docs/AGENT-CONTRACTS.md. Contains run metadata, overall status, per-case results, evidence references, pre-flight and auto-healing data. Both JSON and HTML reports are generated from this structure.",
+  "description": "Complete execution report for a runner suite run. Canonical source: docs/reference/AGENT-CONTRACTS.md. Contains run metadata, overall status, per-case results, evidence references, pre-flight and auto-healing data. Both JSON and HTML reports are generated from this structure.",
   "type": "object",
   "properties": {
     "report_id": { "type": "string", "pattern": "^ER-[A-Za-z0-9._-]+$" },

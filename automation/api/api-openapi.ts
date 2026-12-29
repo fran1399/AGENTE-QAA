@@ -69,7 +69,7 @@ export function buildOpenApi(routes: OpenApiRoute[]): Record<string, unknown> {
   return {
     openapi: '3.1.0',
     info: {
-      title: 'AGENTE-QAA API central de servicios QA',
+      title: 'QANTERA API central de servicios QA',
       version: '1.0.0',
       description: 'API de acceso a capacidades QA existentes. No reimplementa motores. Estados honestos: PASS/FAIL/BLOCKED/INCONCLUSIVE se informan sin transformacion. Integraciones remotas no verificadas se declaran como tales.',
       license: { name: 'Ver LICENSE del repositorio' },

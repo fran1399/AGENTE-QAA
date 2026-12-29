@@ -186,6 +186,8 @@ export interface ApiProjectConfig {
   repository?: string;
   /** Estado de ciclo de vida; un proyecto archivado conserva historial. */
   status?: 'ACTIVE' | 'ARCHIVED';
+  /** Identificador de la organización propietaria del proyecto (M-47). Vacío = proyecto legado sin organización. */
+  organization_id?: string;
   /** Raiz de datos de este proyecto (stores M-12/M-20/M-21/M-25/M-26/M-28/M-29). */
   data_root: string;
   /** Proyecto equivalente en M-30 (si la API expone CI/CD). */
@@ -228,12 +230,14 @@ export interface ApiServerConfig {
     ca_path?: string;
   };
   /**
-   * M-45.7.5: perfil de despliegue. `production` exige TLS servido por el
-   * propio proceso (o terminacion en proxy de confianza declarada), rechaza
-   * CORS wildcard y bind no-loopback sin TLS. `development` (defecto)
-   * conserva el comportamiento local historico (HTTP loopback).
+   * M-45.7.5 / M-46: perfil de despliegue.
+   * - `development` (defecto): loopback, sin TLS obligatorio. Solo local.
+   * - `testing`: CI efimero, loopback, sin TLS obligatorio. No usarse fuera de CI.
+   * - `staging`: equivalente a produccion. TLS obligatorio, fail-closed, CORS sin wildcard.
+   * - `production`: equivalente a staging. TLS obligatorio, fail-closed, CORS sin wildcard.
+   * `staging` y `production` nunca hereden valores inseguros de `development`/`testing`.
    */
-  profile?: 'development' | 'production';
+  profile?: 'development' | 'testing' | 'staging' | 'production';
   /** true solo cuando un reverse proxy termina TLS delante de este proceso (M-43). */
   tls_terminated_by_proxy?: boolean;
 }
@@ -300,6 +304,8 @@ export interface MissionResource {
   tasks: MissionTaskResource[];
   approvals_pending: number;
   trace_node_ids: string[];
+  /** M-58: contexto persistido de la mision (origen, conversacion, pedidos previos). */
+  context?: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }

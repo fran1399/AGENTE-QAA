@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "description": "Contract registry for QA artifact validation (M-01). Maps each contract in docs/AGENT-CONTRACTS.md to its JSON Schema and how records are extracted from an artifact. Extend by adding a schema file and an entry under 'contracts'.",
+  "description": "Contract registry for QA artifact validation (M-01). Maps each contract in docs/reference/AGENT-CONTRACTS.md to its JSON Schema and how records are extracted from an artifact. Extend by adding a schema file and an entry under 'contracts'.",
   "common": "_common.schema.json",
   "contracts": {
     "generic-result": {

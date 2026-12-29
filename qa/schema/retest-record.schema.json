@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Retest Record",
-  "description": "Retest record after a fix. Canonical source: docs/AGENT-CONTRACTS.md. FIXED requires retest_result=PASS with evidence; a retest that cannot run is never PASS.",
+  "description": "Retest record after a fix. Canonical source: docs/reference/AGENT-CONTRACTS.md. FIXED requires retest_result=PASS with evidence; a retest that cannot run is never PASS.",
   "type": "object",
   "properties": {
     "retest_id": { "type": "string", "pattern": "^RT-[A-Za-z0-9._-]+$" },

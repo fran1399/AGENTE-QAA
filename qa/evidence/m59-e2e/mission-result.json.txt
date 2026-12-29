@@ -1,0 +1,136 @@
+{
+  "mission_id": "MIS-1798522443069-c48b78",
+  "project_id": "PROJ-DEMO-QAA",
+  "status": "COMPLETED",
+  "results": {
+    "t-1": {
+      "status": "SUCCESS",
+      "observed": "Agente qa-lead valido su salida contra el contrato: OK M-59",
+      "evidence": [
+        {
+          "evidence_id": "EV-AGT-957e0e98-c96",
+          "type": "LOG",
+          "path_or_reference": "C:\\Users\\Frann\\Desktop\\AGENTES\\AGENTE-QAA\\automation\\.api\\projects\\PDEMO\\missions\\MIS-1798522443069-c48b78\\runtime-evidence\\MIS-1798522443069-c48b78\\t-1\\agent-runtime-qa-lead-AGT-957e0e98-c96.json",
+          "summary": "Runtime qa-lead COMPLETED",
+          "exists_on_disk": true,
+          "produced_by_execution": true
+        }
+      ],
+      "resource_units": 1,
+      "duration_ms": 26496,
+      "tool_invoked": "opencode run",
+      "tool_succeeded": true,
+      "result_obtained": true,
+      "result_validated": true,
+      "trace_node_ids": []
+    }
+  },
+  "evidence": [
+    {
+      "evidence_id": "EV-AGT-957e0e98-c96",
+      "type": "LOG",
+      "path_or_reference": "C:\\Users\\Frann\\Desktop\\AGENTES\\AGENTE-QAA\\automation\\.api\\projects\\PDEMO\\missions\\MIS-1798522443069-c48b78\\runtime-evidence\\MIS-1798522443069-c48b78\\t-1\\agent-runtime-qa-lead-AGT-957e0e98-c96.json",
+      "summary": "Runtime qa-lead COMPLETED",
+      "linked_task_ids": [
+        "t-1"
+      ],
+      "linked_trace_node_ids": [],
+      "confirmed": true
+    }
+  ],
+  "decisions": [
+    {
+      "decision_id": "DEC-MIS-1798522443069-c48b78-PLAN",
+      "mission_id": "MIS-1798522443069-c48b78",
+      "kind": "PLAN",
+      "reason": "Plan generado con 1 tareas",
+      "context": {
+        "objective": "Prueba de humo real M-59: verificar runtime de agentes y evidencia",
+        "warnings": [],
+        "historical_context": {
+          "provenance": "HISTORICAL_UNVALIDATED",
+          "source": "M-12 memory + M-19 knowledge",
+          "observations": 17,
+          "reliability": {
+            "qa-lead": 1,
+            "test-data": 1,
+            "test-designer": 1,
+            "risk-analyst": 1
+          },
+          "knowledge_entries": 0,
+          "missing_information": [
+            "STRUCTURE",
+            "SCREEN",
+            "API_ENDPOINT",
+            "TEST_CASE"
+          ],
+          "used_for": [
+            "agent_selection"
+          ]
+        }
+      },
+      "decided_by": "qa-lead",
+      "created_at": "2026-12-29T05:34:03.069Z"
+    },
+    {
+      "decision_id": "DEC-MIS-1798522443069-c48b78-2",
+      "mission_id": "MIS-1798522443069-c48b78",
+      "kind": "CONSOLIDATE",
+      "reason": "Conclusión: Misión consolidada con evidencia verificable y decisiones justificadas",
+      "context": {
+        "completed": 1,
+        "evidence": 1
+      },
+      "decided_by": "qa-lead",
+      "created_at": "2026-12-29T05:34:30.253Z"
+    }
+  ],
+  "approvals": [],
+  "trace_node_ids": [
+    "M26-REQ-MIS-1798522443069-c48b78",
+    "M26-STORY-MIS-1798522443069-c48b78",
+    "M26-AC-MIS-1798522443069-c48b78-t-1",
+    "M26-TC-MIS-1798522443069-c48b78-t-1",
+    "M26-EXEC-MIS-1798522443069-c48b78-t-1-1",
+    "M26-EV-MIS-1798522443069-c48b78-t-1-1-0",
+    "M26-RES-MIS-1798522443069-c48b78-t-1-1"
+  ],
+  "state_history": [
+    {
+      "from": "PENDING",
+      "to": "PLANNING",
+      "reason": "Validando plan, dependencias y presupuesto",
+      "at": "2026-12-29T05:34:03.182Z",
+      "actor": "qa-lead"
+    },
+    {
+      "from": "PLANNING",
+      "to": "READY",
+      "reason": "Plan válido; dependencias y presupuesto verificados",
+      "at": "2026-12-29T05:34:03.182Z",
+      "actor": "qa-lead"
+    },
+    {
+      "from": "READY",
+      "to": "RUNNING",
+      "reason": "Inicio de ejecución supervisada",
+      "at": "2026-12-29T05:34:03.182Z",
+      "actor": "qa-lead"
+    },
+    {
+      "from": "RUNNING",
+      "to": "REVIEWING",
+      "reason": "Supervisión y revisión final",
+      "at": "2026-12-29T05:34:30.252Z",
+      "actor": "qa-lead"
+    },
+    {
+      "from": "REVIEWING",
+      "to": "COMPLETED",
+      "reason": "Misión consolidada con evidencia verificable",
+      "at": "2026-12-29T05:34:30.252Z",
+      "actor": "qa-lead"
+    }
+  ],
+  "note": "Vista de resultados persistidos de M-26. No se infiere APP_BUG ni se confirma PASS sin evidencia."
+}

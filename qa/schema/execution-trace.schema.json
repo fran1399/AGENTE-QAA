@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Execution Trace",
-  "description": "Tool execution traceability. Canonical source: docs/AGENT-CONTRACTS.md. tool called -> tool executed -> execution_success -> result obtained -> result validated. Never infer success from an attempt.",
+  "description": "Tool execution traceability. Canonical source: docs/reference/AGENT-CONTRACTS.md. tool called -> tool executed -> execution_success -> result obtained -> result validated. Never infer success from an attempt.",
   "type": "object",
   "properties": {
     "trace_id": { "type": "string", "pattern": "^TR-[A-Za-z0-9._-]+$" },

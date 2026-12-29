@@ -12,9 +12,9 @@ controlada de locators), los **reportes de ejecución** (M-02, `report.json` +
 Firefox y WebKit con evidencia aislada y pestaña Comparativa), la
 **regresión visual automática** (M-08: baselines, comparación píxel a píxel,
 imágenes de diferencia, umbrales) y la **evaluación de accesibilidad** (M-09:
-WCAG heurístico). Modos, límites y evidencia de M-05: `docs/AUTO-HEALING.md`;
-detalle de M-07: `docs/BROWSER-MATRIX-M07.md`; detalle de M-08:
-`docs/VISUAL-REGRESSION-M08.md`; detalle de M-09: `docs/ACCESSIBILITY-M09.md`.
+WCAG heurístico). Modos, límites y evidencia de M-05: `docs/architecture/AUTO-HEALING.md`;
+detalle de M-07: `docs/reference/BROWSER-MATRIX-M07.md`; detalle de M-08:
+`docs/reference/VISUAL-REGRESSION-M08.md`; detalle de M-09: `docs/reference/ACCESSIBILITY-M09.md`.
 
 > Las suites demo se ejecutan contra la **app local aislada**
 > (`automation/fixtures/demo-app/` + servidor efímero en `127.0.0.1`), sin red
@@ -135,7 +135,7 @@ identifican cada ejecución; un FAIL de verificación de datos sin Test Case se
 exporta como `<failure type="DATA_VERIFICATION">` sintético para mantener los
 contadores coherentes. No reemplaza los reportes existentes y no forma parte del
 bundle M-01 (solo descubre `*.json`). Correspondencia completa:
-`docs/RUNNER-M03.md` §5.1.
+`docs/architecture/RUNNER-M03.md` §5.1.
 
 ### Matriz multi-navegador (M-07)
 
@@ -154,10 +154,10 @@ la matriz completa queda `BLOCKED` (exit 3); si un motor falla durante la
 ejecución, se registra como error de infraestructura de ese motor y los
 restantes continúan, sin PASS global. La comparación es funcional y lado a lado:
 **no** hay pixel diff ni baselines (M-08). Detalle:
-`docs/BROWSER-MATRIX-M07.md`.
+`docs/reference/BROWSER-MATRIX-M07.md`.
 
 Detalle del runner (manifiesto, exit codes, artefactos, evidence): ver
-`docs/RUNNER-M03.md`.
+`docs/architecture/RUNNER-M03.md`.
 
 > En Windows, si PowerShell bloquea `npm.ps1` por política de ejecución, invocá
 > `npm.cmd` o usá `cmd /c npm ...`.
@@ -199,8 +199,8 @@ etapas posteriores y **no son necesarias** para M-03.
 | M-02 reportes (`report.json`/`report.html`) | Sí (contrato `execution-report`) | Sí (generados por corrida; consolidado M-07 con `browser_runs[]`) |
 | M-06 verificación de datos SQLite | Sí (`node:sqlite` read-only) | Sí (25 tests + integrado en el runner; una vez por sesión en matriz) |
 
-Evidencia de corridas, exit codes y limitaciones: `docs/RUNNER-M03.md` y
-`docs/AUTOMATION-ARCHITECTURE.md`.
+Evidencia de corridas, exit codes y limitaciones: `docs/architecture/RUNNER-M03.md` y
+`docs/architecture/AUTOMATION-ARCHITECTURE.md`.
 
 ## Variables de entorno
 

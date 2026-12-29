@@ -6,10 +6,26 @@
  * y pueden persistirse. La autorizacion real la aplica siempre M-31.
  */
 import type { ApiPrincipal, ProjectResource } from '../api/api-contracts.js';
+import type { DashboardMode } from './routes.js';
 import { QaApiClient } from './api-client.js';
 
 const API_BASE_KEY = 'agente-qaa.dashboard.apiBase';
 const ACTIVE_PROJECT_KEY = 'agente-qaa.dashboard.activeProject';
+const MODE_KEY = 'agente-qaa.dashboard.mode';
+const DENSITY_KEY = 'agente-qaa.dashboard.density';
+
+export type UiDensity = 'comfortable' | 'compact';
+export type JobKind = 'mission' | 'execution' | 'task';
+export interface FocusJob { kind: JobKind; id: string }
+
+function storedMode(): DashboardMode {
+  const raw = storageGet(MODE_KEY);
+  return raw === 'advanced' ? 'advanced' : 'simple';
+}
+
+function storedDensity(): UiDensity {
+  return storageGet(DENSITY_KEY) === 'compact' ? 'compact' : 'comfortable';
+}
 
 function storageGet(key: string): string | null {
   try { return window.localStorage.getItem(key); } catch { return null; }
@@ -26,10 +42,61 @@ export class DashboardSession {
   activeProjectId: string | null = null;
   private token: string | null = null;
   private clientInstance: QaApiClient | null = null;
+  /** M-56: preferencias de presentacion persistidas (nunca otorgan permisos). */
+  mode: DashboardMode = storedMode();
+  density: UiDensity = storedDensity();
+  /** Handoff en memoria para abrir un trabajo puntual desde Inicio/Resultados/Evidencias. */
+  private focusJob: FocusJob | null = null;
+  /** Handoff en memoria para preseleccionar un agente en el Asistente. */
+  private assistantAgent: string | null = null;
 
   constructor(defaultApiBase: string) {
     this.apiBaseUrl = storageGet(API_BASE_KEY) ?? defaultApiBase;
     this.activeProjectId = storageGet(ACTIVE_PROJECT_KEY);
+    this.applyPreferences();
+  }
+
+  setMode(mode: DashboardMode): void {
+    this.mode = mode === 'advanced' ? 'advanced' : 'simple';
+    storageSet(MODE_KEY, this.mode);
+    this.applyPreferences();
+  }
+
+  setDensity(density: UiDensity): void {
+    this.density = density === 'compact' ? 'compact' : 'comfortable';
+    storageSet(DENSITY_KEY, this.density);
+    this.applyPreferences();
+  }
+
+  applyPreferences(): void {
+    try {
+      document.documentElement.classList.toggle('density--compact', this.density === 'compact');
+      document.documentElement.dataset.mode = this.mode;
+    } catch { /* entorno sin DOM */ }
+  }
+
+  setFocusJob(kind: JobKind, id: string): void {
+    this.focusJob = { kind, id };
+  }
+
+  takeFocusJob(): FocusJob | null {
+    const current = this.focusJob;
+    this.focusJob = null;
+    return current;
+  }
+
+  peekFocusJob(): FocusJob | null {
+    return this.focusJob;
+  }
+
+  setAssistantAgent(agentId: string): void {
+    this.assistantAgent = agentId;
+  }
+
+  takeAssistantAgent(): string | null {
+    const current = this.assistantAgent;
+    this.assistantAgent = null;
+    return current;
   }
 
   get authenticated(): boolean {

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Generic Result",
-  "description": "Structured output of any agent. Canonical source: docs/AGENT-CONTRACTS.md.",
+  "description": "Structured output of any agent. Canonical source: docs/reference/AGENT-CONTRACTS.md.",
   "type": "object",
   "properties": {
     "agent": {

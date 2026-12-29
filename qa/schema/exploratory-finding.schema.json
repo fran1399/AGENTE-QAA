@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Exploratory Finding",
-  "description": "Exploratory testing finding. Canonical source: docs/AGENT-CONTRACTS.md. An observation is not a bug; CONFIRMED requires evidence.",
+  "description": "Exploratory testing finding. Canonical source: docs/reference/AGENT-CONTRACTS.md. An observation is not a bug; CONFIRMED requires evidence.",
   "type": "object",
   "properties": {
     "finding_id": { "type": "string", "pattern": "^EF-[A-Za-z0-9._-]+$" },

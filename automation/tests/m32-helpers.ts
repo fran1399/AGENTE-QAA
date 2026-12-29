@@ -51,7 +51,28 @@ export async function login(page: Page, harness: M32Harness, token: string): Pro
 }
 
 export async function goTo(page: Page, routeId: string): Promise<void> {
-  await page.locator(`[data-nav-id="${routeId}"]`).click();
+  const link = page.locator(`[data-nav-id="${routeId}"]`);
+  // M-56: el modo simple solo muestra las 8 secciones aprobadas. Si la ruta
+  // pedida vive en el modo avanzado, se cambia de modo para alcanzarla.
+  if ((await link.count()) === 0 || !(await link.first().isVisible())) {
+    const advanced = page.locator('[data-mode-switch="sidebar"] [data-mode-option="advanced"]');
+    if (await advanced.count()) {
+      await advanced.first().click();
+      await page.waitForFunction(() => document.documentElement.dataset.mode === 'advanced');
+    }
+  }
+  const target = page.locator(`[data-nav-id="${routeId}"]`).first();
+  const toggle = page.locator('.menu-toggle');
+  if ((await toggle.count()) > 0 && (await toggle.isVisible())) {
+    // En móvil el sidebar queda cerrado tras re-renderizar el shell y los
+    // enlaces fuera de pantalla siguen teniendo caja (Playwright los ve "visibles").
+    const open = await page.locator('#sidebar').evaluate((node) => node.classList.contains('sidebar--open')).catch(() => false);
+    if (!open) {
+      await toggle.click();
+      await page.locator('#sidebar.sidebar--open').waitFor();
+    }
+  }
+  await target.click();
   await page.waitForFunction((id) => window.location.hash === `#/${id}`, routeId);
 }
 

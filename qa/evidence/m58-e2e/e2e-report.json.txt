@@ -1,0 +1,625 @@
+{
+  "startedAt": "2026-12-28T01:58:51.108Z",
+  "prompt": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+  "project_id": "PROJ-DEMO-QAA",
+  "steps": [
+    {
+      "file": "01-asistente-inicial.png",
+      "note": "Asistente con historial persistido / estado inicial",
+      "url": "http://127.0.0.1:3100/?api=http%3A%2F%2F127.0.0.1%3A3000#/assistant",
+      "takenAt": "2026-12-28T01:58:53.567Z"
+    },
+    {
+      "file": "02-asistente-nueva-conversacion.png",
+      "note": "Nueva conversación persistida vacía",
+      "url": "http://127.0.0.1:3100/?api=http%3A%2F%2F127.0.0.1%3A3000#/assistant",
+      "takenAt": "2026-12-28T01:58:53.729Z"
+    },
+    {
+      "file": "03-asistente-revision.png",
+      "note": "Revisión previa del pedido",
+      "url": "http://127.0.0.1:3100/?api=http%3A%2F%2F127.0.0.1%3A3000#/assistant",
+      "takenAt": "2026-12-28T01:58:53.895Z"
+    },
+    {
+      "file": "04-asistente-procesando.png",
+      "note": "Pedido enviado y estado de ejecución",
+      "url": "http://127.0.0.1:3100/?api=http%3A%2F%2F127.0.0.1%3A3000#/assistant",
+      "takenAt": "2026-12-28T01:58:54.628Z"
+    },
+    {
+      "file": "05-asistente-estado-final.png",
+      "note": "Asistente con estado final del trabajo",
+      "url": "http://127.0.0.1:3100/?api=http%3A%2F%2F127.0.0.1%3A3000#/assistant",
+      "takenAt": "2026-12-28T02:11:21.760Z"
+    },
+    {
+      "file": "06-mis-trabajos.png",
+      "note": "Misión visible en Mis trabajos",
+      "url": "http://127.0.0.1:3100/?api=http%3A%2F%2F127.0.0.1%3A3000#/my-jobs",
+      "takenAt": "2026-12-28T02:11:23.566Z"
+    },
+    {
+      "file": "07-resultados.png",
+      "note": "Resultados de la misión",
+      "url": "http://127.0.0.1:3100/?api=http%3A%2F%2F127.0.0.1%3A3000#/results",
+      "takenAt": "2026-12-28T02:11:24.364Z"
+    },
+    {
+      "file": "08-evidencias.png",
+      "note": "Evidencias de la misión",
+      "url": "http://127.0.0.1:3100/?api=http%3A%2F%2F127.0.0.1%3A3000#/evidences",
+      "takenAt": "2026-12-28T02:11:25.727Z"
+    },
+    {
+      "file": "09-asistente-recuperado.png",
+      "note": "Conversación recuperada tras recargar",
+      "url": "http://127.0.0.1:3100/?api=http%3A%2F%2F127.0.0.1%3A3000#/assistant",
+      "takenAt": "2026-12-28T02:11:30.168Z"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "badResponses": [],
+  "checks": {
+    "pickerVisible": true,
+    "pickerDisabledBefore": false,
+    "pickerOptionsBefore": [
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revis? la calidad del proyecto y resum? hallazgos. · 3 mensaje(s)"
+    ],
+    "recoveredMessagesBefore": 2,
+    "emptyAfterNew": 0,
+    "emptyText": "Actividad de la conversación Conversación persistente del Asistente en este proyecto. Conversaciones anteriores Nueva conversación Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+    "initialStatusText": "QANTERA Asignación automática 27/12/2026, 10:58:54 El trabajo coordinado está en curso. Se coordinó el trabajo “Revisá la calidad de este proyecto y resumí los problemas encontrados.” con 8 etapa(s) y 7 agente(s). Estado: Pendiente. PARA REVISAR Qué encontramos 0 de 8 etapa(s) completadas. Agentes a",
+    "polls": 93,
+    "statusTimeline": [
+      {
+        "at": "2026-12-28T01:58:54.653Z",
+        "poll": 1,
+        "missionStatus": "PENDING",
+        "runtimeTasks": 1,
+        "taskStates": [
+          "qa-lead:RUNNING"
+        ]
+      },
+      {
+        "at": "2026-12-28T02:02:15.162Z",
+        "poll": 26,
+        "missionStatus": "PENDING",
+        "runtimeTasks": 2,
+        "taskStates": [
+          "risk-analyst:RUNNING",
+          "qa-lead:COMPLETED"
+        ]
+      },
+      {
+        "at": "2026-12-28T02:04:07.453Z",
+        "poll": 40,
+        "missionStatus": "PENDING",
+        "runtimeTasks": 3,
+        "taskStates": [
+          "test-designer:RUNNING",
+          "risk-analyst:COMPLETED",
+          "qa-lead:COMPLETED"
+        ]
+      },
+      {
+        "at": "2026-12-28T02:05:51.746Z",
+        "poll": 53,
+        "missionStatus": "PENDING",
+        "runtimeTasks": 4,
+        "taskStates": [
+          "test-data:RUNNING",
+          "test-designer:COMPLETED",
+          "risk-analyst:COMPLETED",
+          "qa-lead:COMPLETED"
+        ]
+      },
+      {
+        "at": "2026-12-28T02:07:36.013Z",
+        "poll": 66,
+        "missionStatus": "PENDING",
+        "runtimeTasks": 4,
+        "taskStates": [
+          "test-data:COMPLETED",
+          "test-designer:COMPLETED",
+          "risk-analyst:COMPLETED",
+          "qa-lead:COMPLETED"
+        ]
+      },
+      {
+        "at": "2026-12-28T02:07:44.028Z",
+        "poll": 67,
+        "missionStatus": "PENDING",
+        "runtimeTasks": 5,
+        "taskStates": [
+          "test-executor:RUNNING",
+          "test-data:COMPLETED",
+          "test-designer:COMPLETED",
+          "risk-analyst:COMPLETED",
+          "qa-lead:COMPLETED"
+        ]
+      },
+      {
+        "at": "2026-12-28T02:08:24.159Z",
+        "poll": 72,
+        "missionStatus": "PENDING",
+        "runtimeTasks": 6,
+        "taskStates": [
+          "bug-analyst:RUNNING",
+          "test-executor:COMPLETED",
+          "test-data:COMPLETED",
+          "test-designer:COMPLETED",
+          "risk-analyst:COMPLETED",
+          "qa-lead:COMPLETED"
+        ]
+      },
+      {
+        "at": "2026-12-28T02:08:56.240Z",
+        "poll": 76,
+        "missionStatus": "PENDING",
+        "runtimeTasks": 7,
+        "taskStates": [
+          "qa-reviewer:RUNNING",
+          "bug-analyst:COMPLETED",
+          "test-executor:COMPLETED",
+          "test-data:COMPLETED",
+          "test-designer:COMPLETED",
+          "risk-analyst:COMPLETED",
+          "qa-lead:COMPLETED"
+        ]
+      },
+      {
+        "at": "2026-12-28T02:10:00.413Z",
+        "poll": 84,
+        "missionStatus": "PENDING",
+        "runtimeTasks": 8,
+        "taskStates": [
+          "qa-lead:RUNNING",
+          "qa-reviewer:COMPLETED",
+          "bug-analyst:COMPLETED",
+          "test-executor:COMPLETED",
+          "test-data:COMPLETED",
+          "test-designer:COMPLETED",
+          "risk-analyst:COMPLETED",
+          "qa-lead:COMPLETED"
+        ]
+      },
+      {
+        "at": "2026-12-28T02:11:12.581Z",
+        "poll": 93,
+        "missionStatus": "COMPLETED",
+        "runtimeTasks": 8,
+        "taskStates": [
+          "qa-lead:COMPLETED",
+          "qa-reviewer:COMPLETED",
+          "bug-analyst:COMPLETED",
+          "test-executor:COMPLETED",
+          "test-data:COMPLETED",
+          "test-designer:COMPLETED",
+          "risk-analyst:COMPLETED",
+          "qa-lead:COMPLETED"
+        ]
+      }
+    ],
+    "terminalReached": true,
+    "mission": {
+      "status": "COMPLETED",
+      "progress": {
+        "completed": 8,
+        "total": 8,
+        "percent": 100
+      },
+      "assigned_agents": [
+        "qa-lead",
+        "risk-analyst",
+        "test-designer",
+        "test-data",
+        "test-executor",
+        "bug-analyst",
+        "qa-reviewer"
+      ],
+      "tasks": [
+        {
+          "task_id": "t-1",
+          "work_type": "COORDINATION",
+          "status": "COMPLETED",
+          "agent": "qa-lead",
+          "result_status": null
+        },
+        {
+          "task_id": "t-2",
+          "work_type": "RISK",
+          "status": "COMPLETED",
+          "agent": "risk-analyst",
+          "result_status": null
+        },
+        {
+          "task_id": "t-3",
+          "work_type": "DESIGN",
+          "status": "COMPLETED",
+          "agent": "test-designer",
+          "result_status": null
+        },
+        {
+          "task_id": "t-4",
+          "work_type": "TEST_DATA",
+          "status": "COMPLETED",
+          "agent": "test-data",
+          "result_status": null
+        },
+        {
+          "task_id": "t-5",
+          "work_type": "EXECUTION",
+          "status": "COMPLETED",
+          "agent": "test-executor",
+          "result_status": null
+        },
+        {
+          "task_id": "t-6",
+          "work_type": "DIAGNOSIS",
+          "status": "COMPLETED",
+          "agent": "bug-analyst",
+          "result_status": null
+        },
+        {
+          "task_id": "t-7",
+          "work_type": "REVIEW",
+          "status": "COMPLETED",
+          "agent": "qa-reviewer",
+          "result_status": null
+        },
+        {
+          "task_id": "t-8",
+          "work_type": "COORDINATION",
+          "status": "COMPLETED",
+          "agent": "qa-lead",
+          "result_status": null
+        }
+      ],
+      "approvals_pending": 0
+    },
+    "runtime": [
+      {
+        "task_id": "AGT-28232c7f-488",
+        "agent_id": "qa-lead",
+        "state": "COMPLETED",
+        "exit_code": 0,
+        "duration_ms": 66370,
+        "events": [
+          "queued",
+          "running",
+          "env_scrubbed",
+          "sandbox_prepared",
+          "step_start",
+          "tool_use",
+          "step_finish",
+          "step_start",
+          "text",
+          "completed"
+        ],
+        "output_chars": 1766,
+        "error": null
+      },
+      {
+        "task_id": "AGT-49cb2a64-584",
+        "agent_id": "qa-reviewer",
+        "state": "COMPLETED",
+        "exit_code": 0,
+        "duration_ms": 70155,
+        "events": [
+          "queued",
+          "running",
+          "env_scrubbed",
+          "sandbox_prepared",
+          "step_start",
+          "tool_use",
+          "tool_use",
+          "tool_use",
+          "tool_use",
+          "step_finish",
+          "step_start",
+          "text",
+          "completed"
+        ],
+        "output_chars": 1165,
+        "error": null
+      },
+      {
+        "task_id": "AGT-a422e6f5-b5f",
+        "agent_id": "bug-analyst",
+        "state": "COMPLETED",
+        "exit_code": 0,
+        "duration_ms": 25100,
+        "events": [
+          "queued",
+          "running",
+          "env_scrubbed",
+          "sandbox_prepared",
+          "step_start",
+          "text",
+          "completed"
+        ],
+        "output_chars": 1531,
+        "error": null
+      },
+      {
+        "task_id": "AGT-0e83c8c6-e77",
+        "agent_id": "test-executor",
+        "state": "COMPLETED",
+        "exit_code": 0,
+        "duration_ms": 47342,
+        "events": [
+          "queued",
+          "running",
+          "env_scrubbed",
+          "sandbox_prepared",
+          "step_start",
+          "tool_use",
+          "step_finish",
+          "step_start",
+          "tool_use",
+          "step_finish",
+          "step_start",
+          "text",
+          "completed"
+        ],
+        "output_chars": 1836,
+        "error": null
+      },
+      {
+        "task_id": "AGT-88f69e83-1f9",
+        "agent_id": "test-data",
+        "state": "COMPLETED",
+        "exit_code": 0,
+        "duration_ms": 110698,
+        "events": [
+          "queued",
+          "running",
+          "env_scrubbed",
+          "sandbox_prepared",
+          "step_start",
+          "tool_use",
+          "tool_use",
+          "tool_use",
+          "step_finish",
+          "step_start",
+          "text",
+          "completed"
+        ],
+        "output_chars": 2214,
+        "error": null
+      },
+      {
+        "task_id": "AGT-d5d6a726-a5a",
+        "agent_id": "test-designer",
+        "state": "COMPLETED",
+        "exit_code": 0,
+        "duration_ms": 103468,
+        "events": [
+          "queued",
+          "running",
+          "env_scrubbed",
+          "sandbox_prepared",
+          "step_start",
+          "tool_use",
+          "tool_use",
+          "tool_use",
+          "step_finish",
+          "step_start",
+          "tool_use",
+          "tool_use",
+          "tool_use",
+          "step_finish",
+          "step_start",
+          "step_finish",
+          "step_start",
+          "text",
+          "completed"
+        ],
+        "output_chars": 2768,
+        "error": null
+      },
+      {
+        "task_id": "AGT-e519f430-d65",
+        "agent_id": "risk-analyst",
+        "state": "COMPLETED",
+        "exit_code": 0,
+        "duration_ms": 112033,
+        "events": [
+          "queued",
+          "running",
+          "env_scrubbed",
+          "sandbox_prepared",
+          "step_start",
+          "tool_use",
+          "tool_use",
+          "tool_use",
+          "step_finish",
+          "step_start",
+          "tool_use",
+          "tool_use",
+          "tool_use",
+          "step_finish",
+          "step_start",
+          "tool_use",
+          "tool_use",
+          "step_finish",
+          "step_start",
+          "text",
+          "completed"
+        ],
+        "output_chars": 2636,
+        "error": null
+      },
+      {
+        "task_id": "AGT-1e9064fc-e49",
+        "agent_id": "qa-lead",
+        "state": "COMPLETED",
+        "exit_code": 0,
+        "duration_ms": 194193,
+        "events": [
+          "queued",
+          "running",
+          "env_scrubbed",
+          "sandbox_prepared",
+          "step_start",
+          "tool_use",
+          "tool_use",
+          "tool_use",
+          "step_finish",
+          "step_start",
+          "tool_use",
+          "tool_use",
+          "tool_use",
+          "tool_use",
+          "step_finish",
+          "step_start",
+          "tool_use",
+          "tool_use",
+          "step_finish",
+          "step_start",
+          "tool_use",
+          "tool_use",
+          "tool_use",
+          "tool_use",
+          "tool_use",
+          "step_finish",
+          "step_start",
+          "text",
+          "completed"
+        ],
+        "output_chars": 3060,
+        "error": null
+      }
+    ],
+    "result": {
+      "status": "COMPLETED",
+      "keys": [
+        "mission_id",
+        "project_id",
+        "status",
+        "results",
+        "evidence",
+        "decisions",
+        "approvals",
+        "trace_node_ids",
+        "state_history",
+        "note"
+      ],
+      "evidence_count": 8,
+      "summary": ""
+    },
+    "activity": {
+      "keys": [
+        "mission_id",
+        "state_history",
+        "decisions",
+        "approvals",
+        "events",
+        "pagination",
+        "source"
+      ],
+      "events": 1
+    },
+    "conversations": [
+      {
+        "id": "CONV-7AEC744452854C54",
+        "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+        "messages": 2
+      },
+      {
+        "id": "CONV-D09F94C9CCB64E5D",
+        "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+        "messages": 2
+      },
+      {
+        "id": "CONV-9ED4F35197B34C28",
+        "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+        "messages": 2
+      },
+      {
+        "id": "CONV-458E62875E2143D2",
+        "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+        "messages": 2
+      },
+      {
+        "id": "CONV-EB75A97CF3CA43CB",
+        "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+        "messages": 2
+      },
+      {
+        "id": "CONV-BAB29ADDEA004302",
+        "title": "Revisá la calidad de este proyecto y resumí los problemas encontrados.",
+        "messages": 2
+      },
+      {
+        "id": "CONV-252EDA54ADFC409E",
+        "title": "Revis? la calidad del proyecto y resum? hallazgos.",
+        "messages": 3
+      }
+    ],
+    "eventsCount": 100,
+    "evidenceFiles": [
+      {
+        "path": "C:/Users/Frann/Desktop/AGENTES/AGENTE-QAA/automation/.api/projects/PDEMO/missions/MIS-1798423134027-abe525/runtime-evidence/MIS-1798423134027-abe525/t-1/agent-runtime-qa-lead-AGT-1e9064fc-e49.json",
+        "bytes": 6789
+      },
+      {
+        "path": "C:/Users/Frann/Desktop/AGENTES/AGENTE-QAA/automation/.api/projects/PDEMO/missions/MIS-1798423134027-abe525/runtime-evidence/MIS-1798423134027-abe525/t-2/agent-runtime-risk-analyst-AGT-e519f430-d65.json",
+        "bytes": 7267
+      },
+      {
+        "path": "C:/Users/Frann/Desktop/AGENTES/AGENTE-QAA/automation/.api/projects/PDEMO/missions/MIS-1798423134027-abe525/runtime-evidence/MIS-1798423134027-abe525/t-3/agent-runtime-test-designer-AGT-d5d6a726-a5a.json",
+        "bytes": 7396
+      },
+      {
+        "path": "C:/Users/Frann/Desktop/AGENTES/AGENTE-QAA/automation/.api/projects/PDEMO/missions/MIS-1798423134027-abe525/runtime-evidence/MIS-1798423134027-abe525/t-4/agent-runtime-test-data-AGT-88f69e83-1f9.json",
+        "bytes": 6815
+      },
+      {
+        "path": "C:/Users/Frann/Desktop/AGENTES/AGENTE-QAA/automation/.api/projects/PDEMO/missions/MIS-1798423134027-abe525/runtime-evidence/MIS-1798423134027-abe525/t-5/agent-runtime-test-executor-AGT-0e83c8c6-e77.json",
+        "bytes": 6421
+      },
+      {
+        "path": "C:/Users/Frann/Desktop/AGENTES/AGENTE-QAA/automation/.api/projects/PDEMO/missions/MIS-1798423134027-abe525/runtime-evidence/MIS-1798423134027-abe525/t-6/agent-runtime-bug-analyst-AGT-a422e6f5-b5f.json",
+        "bytes": 6128
+      },
+      {
+        "path": "C:/Users/Frann/Desktop/AGENTES/AGENTE-QAA/automation/.api/projects/PDEMO/missions/MIS-1798423134027-abe525/runtime-evidence/MIS-1798423134027-abe525/t-7/agent-runtime-qa-reviewer-AGT-49cb2a64-584.json",
+        "bytes": 5765
+      },
+      {
+        "path": "C:/Users/Frann/Desktop/AGENTES/AGENTE-QAA/automation/.api/projects/PDEMO/missions/MIS-1798423134027-abe525/runtime-evidence/MIS-1798423134027-abe525/t-8/agent-runtime-qa-lead-AGT-28232c7f-488.json",
+        "bytes": 6360
+      }
+    ],
+    "assistantFinalText": "Actividad de la conversación Conversación persistente del Asistente en este proyecto. Conversaciones anteriores Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revis? la calidad del proyecto y resum? hallazgos. · 3 mensaje(s) HISTORIAL guardado por usuario en este proyecto. Seleccioná una para recuperar sus mensajes y el estado real de sus trabajos. Cada pedido queda guardado en esta conversación y se usa como contexto de los siguientes. Al volver, el historial y el estado de los trabajos se consultan contra la API real. 1 pedido(s) en esta conversación Nueva conversación Vos 27/12/2026, 10:58:54 Revisá la calidad de este proyecto y resumí los problemas encontrados. QANTERA Asignación automática 27/12/2026, 10:58:54 El trabajo coordinado se completó. Se coordinó el trabajo “Revisá la calidad de este proyecto y resumí los problemas encontrados.” con 8 etapa(s) y 7 agente(s). Estado: Completado. LISTO Qué encontramos 8 de 8 etapa(s) completadas. Agentes asignados: Coordinador QA, Analista de riesgos, Diseñador de pruebas, Analista de datos de prueba, Ejecutor de pruebas, Analista de defect",
+    "myJobsText": "Mis trabajos Seguí y consultá los trabajos que iniciaste en este proyecto. Todos los estados En curso Completados Con problemas Cancelados Todos los tipos Trabajo coordinado Ejecución de pruebas Tarea de agente Filtros avanzados 41 trabajo(s) en este proyecto ◈ Revisá la calidad de este proyecto y resumí los problemas encontrados. Trabajo coordinado · 27/12/2026, 11:11:06 COMPLETADO Consultar ✦ M26 MIS-1798423134027-abe525 / t-8 Tarea de agente · 27/12/2026, 11:09:59 COMPLETADO Consultar ✦ M26 MIS-1798423134027-abe525 / t-7 Tarea de agente · 27/12/2026, 11:08:49 COMPLETADO Consultar ✦ M26 MIS-1798423134027-abe525 / t-6 Tarea de agente · 27/12/2026, 11:08:23 COMPLETADO Consultar ✦ M26 MIS-1798423134027-abe525 / t-5 Tarea de agente · 27/12/2026, 11:07:36 COMPLETADO Consultar ✦ M26 MIS-1798423134027-abe525 / t-4 Tarea de agente · 27/12/2026, 11:05:45 COMPLETADO Consultar ✦ M26 MIS-1798423134027-abe525 / t-3 Tarea de agente · 27/12/2026, 11:04:01 COMPLETADO Consultar ✦ M26 MIS-1798423134027-abe525 / t-2 Tarea de agente · 27/12/2026, 11:02:08 COMPLETADO Consultar ✦ M26 MIS-1798423134027-abe525 / t-1 Tarea de agente · 27/12/2026, 10:58:54 COMPLETADO Consultar ◈ Revisá la calidad de este ",
+    "resultsText": "Resultados Qué se ejecutó, qué encontramos y qué conviene hacer ahora. Los datos provienen de trabajos reales del proyecto. Elegir trabajo 41 trabajo(s) disponibles en el proyecto. Trabajo coordinado · Revisá la calidad de este proyecto y resumí los problemas encontrados. · Completado Agente · M26 MIS-1798423134027-abe525 / t-8 · Completado Agente · M26 MIS-1798423134027-abe525 / t-7 · Completado Agente · M26 MIS-1798423134027-abe525 / t-6 · Completado Agente · M26 MIS-1798423134027-abe525 / t-5 · Completado Agente · M26 MIS-1798423134027-abe525 / t-4 · Completado Agente · M26 MIS-1798423134027-abe525 / t-3 · Completado Agente · M26 MIS-1798423134027-abe525 / t-2 · Completado Agente · M26 MIS-1798423134027-abe525 / t-1 · Completado Trabajo coordinado · Revisá la calidad de este proyecto y resumí los problemas encontrados. · Cancelado Agente · M26 MIS-1798421811447-83cbd0 / t-5 · Fallido Agente · M26 MIS-1798421811447-83cbd0 / t-5 · Completado Agente · M26 MIS-1798421811447-83cbd0 / t-5 · Completado Agente · M26 MIS-1798421811447-83cbd0 / t-4 · Completado Agente · M26 MIS-1798421811447-83cbd0 / t-3 · Completado Agente · M26 MIS-1798421811447-83cbd0 / t-3 · Completado Agente · M26 MI",
+    "evidencesText": "Evidencias Archivos y pruebas reales organizados por el trabajo al que pertenecen. Podés buscarlos, ver una vista previa y descargarlos cuando el servidor lo permite. Todos los trabajos (178) Revisá la calidad de este proyecto y resumí los problemas encontrados. (16) Revisá la calidad de este proyecto y resumí los problemas encontrados. (3) Revisá la calidad de este proyecto y resumí los problemas encontrados. (9) Ejecución de pruebas · SUITE-demo-qaa-web (31) Ejecución de pruebas · SUITE-demo-qaa-web (31) Ejecución de pruebas · SUITE-demo-qaa-web (31) Ejecución de pruebas · SUITE-demo-qaa-web (31) Otros registros de evidencia (26) Actualizar 178 evidencia(s) en 8 grupo(s) ◈ Revisá la calidad de este proyecto y resumí los problemas encontrados. Trabajo coordinado · 27/12/2026, 11:11:06 · 16 evidencia(s) Abrir trabajo ▣ Registro de ejecución LOG · 6.6 KB · Listo para ver o descargar Ver detalle ▣ Registro de ejecución LOG · 7.1 KB · Listo para ver o descargar Ver detalle ▣ Registro de ejecución LOG · 7.2 KB · Listo para ver o descargar Ver detalle ▣ Registro de ejecución LOG · 6.7 KB · Listo para ver o descargar Ver detalle ▣ Registro de ejecución LOG · 6.3 KB · Listo para ver o des",
+    "afterReloadMessages": 2,
+    "afterReloadAssistantText": "Actividad de la conversación Conversación persistente del Asistente en este proyecto. Conversaciones anteriores Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s) Revis? la calidad del proyecto y resum? hallazgos. · 3 mensaje(s) HISTORIAL guardado por usuario en este proyecto. Seleccioná una para recuperar sus mensajes y el estado real de sus trabajos. Cada pedido queda guardado en esta conversación y se usa como contexto de los siguientes. Al volver, el historial y el estado de los trabajos se consultan contra la API real. 1 pedido(s) en esta conversación Nueva conversación Vos 27/12/2026, 10:58:54 Revisá la calidad de este proyecto y resumí los problemas encontrados. QANTERA Asignación automática 27/12/2026, 10:58:54 El trabajo coordinado se completó. Se coordinó el trabajo “Revisá la calidad d",
+    "afterReloadPickerOptions": [
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revisá la calidad de este proyecto y resumí los problemas… · 2 mensaje(s)",
+      "Revis? la calidad del proyecto y resum? hallazgos. · 3 mensaje(s)"
+    ],
+    "localStorageKeys": [
+      "agente-qaa.dashboard.activeProject",
+      "agente-qaa.dashboard.apiBase"
+    ]
+  },
+  "mission_id": "MIS-1798423134027-abe525",
+  "finishedAt": "2026-12-28T02:11:30.168Z"
+}

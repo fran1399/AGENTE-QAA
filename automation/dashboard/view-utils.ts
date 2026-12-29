@@ -37,6 +37,45 @@ export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Traduce estados reales del backend a etiquetas comprensibles (sin inventar estados). */
+const FRIENDLY_STATUS: Record<string, string> = {
+  PENDING: 'Pendiente',
+  QUEUED: 'Pendiente',
+  READY: 'Listo',
+  PLANNING: 'Planificando',
+  RUNNING: 'En ejecución',
+  REVIEWING: 'En revisión',
+  REQUIRES_APPROVAL: 'Requiere aprobación',
+  BLOCKED: 'Bloqueado',
+  COMPLETED: 'Completado',
+  PASS: 'Aprobado',
+  FAILED: 'Fallido',
+  FAIL: 'Fallido',
+  ERROR: 'Error',
+  CANCELLED: 'Cancelado',
+  SKIPPED: 'Omitido',
+  AVAILABLE: 'Disponible',
+  BUSY: 'Ocupado',
+  NOT_CONFIGURED: 'Sin configurar',
+  CONFIGURED: 'Configurado',
+  ACTIVE: 'Activo',
+  INACTIVE: 'Inactivo',
+};
+
+export function friendlyStatus(value: unknown): string {
+  const raw = String(value ?? '').trim();
+  if (!raw) return 'Sin estado';
+  return FRIENDLY_STATUS[raw.toUpperCase()] ?? raw;
+}
+
+/** Recorta texto largo sin cortar palabras a la mitad. */
+export function summarize(value: unknown, max = 220): string {
+  const raw = String(value ?? '').replace(/\s+/g, ' ').trim();
+  if (raw.length <= max) return raw;
+  const cut = raw.slice(0, max);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), max - 30))}…`;
+}
+
 export function dateRangeLastDays(days: number): { since: string; until: string } {
   const until = new Date();
   const since = new Date(until.getTime() - days * 24 * 60 * 60 * 1000);

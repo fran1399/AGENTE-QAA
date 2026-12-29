@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Test Data Record",
-  "description": "Test Data identification/validation record. Canonical source: docs/AGENT-CONTRACTS.md. AVAILABLE requires validated evidence; UNVERIFIED is never AVAILABLE; values are never invented.",
+  "description": "Test Data identification/validation record. Canonical source: docs/reference/AGENT-CONTRACTS.md. AVAILABLE requires validated evidence; UNVERIFIED is never AVAILABLE; values are never invented.",
   "type": "object",
   "properties": {
     "data_id": { "type": "string", "pattern": "^TD-[A-Za-z0-9._-]+$" },

@@ -1,0 +1,29 @@
+{
+  "verified_at": "2026-12-28T02:20:00Z",
+  "source": "qa/evidence/m58-e2e/mission-result.json",
+  "mission_id": "MIS-1798423134027-abe525",
+  "status": "COMPLETED",
+  "tasks": [
+    { "task_id": "t-1", "agent_id": "qa-lead", "status": "SUCCESS", "result_validated": true, "tool_invoked": "opencode run", "tool_succeeded": true, "evidence_count": 1 },
+    { "task_id": "t-2", "agent_id": "risk-analyst", "status": "SUCCESS", "result_validated": true, "tool_invoked": "opencode run", "tool_succeeded": true, "evidence_count": 1 },
+    { "task_id": "t-3", "agent_id": "test-designer", "status": "SUCCESS", "result_validated": true, "tool_invoked": "opencode run", "tool_succeeded": true, "evidence_count": 1 },
+    { "task_id": "t-4", "agent_id": "test-data", "status": "SUCCESS", "result_validated": true, "tool_invoked": "opencode run", "tool_succeeded": true, "evidence_count": 1 },
+    { "task_id": "t-5", "agent_id": "test-executor", "status": "SUCCESS", "result_validated": true, "tool_invoked": "opencode run", "tool_succeeded": true, "evidence_count": 1 },
+    { "task_id": "t-6", "agent_id": "bug-analyst", "status": "SUCCESS", "result_validated": true, "tool_invoked": "opencode run", "tool_succeeded": true, "evidence_count": 1 },
+    { "task_id": "t-7", "agent_id": "qa-reviewer", "status": "SUCCESS", "result_validated": true, "tool_invoked": "opencode run", "tool_succeeded": true, "evidence_count": 1 },
+    { "task_id": "t-8", "agent_id": "qa-lead", "status": "SUCCESS", "result_validated": true, "tool_invoked": "opencode run", "tool_succeeded": true, "evidence_count": 1 }
+  ],
+  "all_tasks_success": true,
+  "all_tasks_validated": true,
+  "t5_repair": {
+    "raw_output_file": "qa/evidence/m58-e2e/runtime-evidence/MIS-1798423134027-abe525/t-5/agent-runtime-test-executor-AGT-0e83c8c6-e77.json",
+    "raw_json_valid": false,
+    "malformation": "arrays hermanos mal formados ].[ en findings/evidence y cierre de objeto dentro de esos arrays; no es un FAIL oculto",
+    "repaired_json_valid": true,
+    "contract_validated": true,
+    "shell_commands_file": "qa/evidence/m58-e2e/test-executor-shell-commands.json",
+    "shell_commands_exit_0": true,
+    "suites_status": "SUITE-demo-qaa-web PASS 2/2; SUITE-demo-qaa-api PASS 2/2",
+    "note": "La reparacion es estructural y acotada; solo se acepta si el resultado cumple el contrato y es validado. Las suites reales se ejecutaron y pasaron; no se transformo un FAIL en PASS."
+  }
+}

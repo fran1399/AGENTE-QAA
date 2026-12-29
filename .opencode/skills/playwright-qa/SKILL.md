@@ -70,4 +70,4 @@ runner adds an `auto_healing` block to each trace and to `summary.json`.
   are persisted to the reuse store.
 - `test-executor`/`qa-reviewer` must treat a trace with `used_recovery: true` as
   a substituted-locator result: the record and trace make it visible, never
-  silent. Canonical source: `docs/AUTO-HEALING.md`.
+  silent. Canonical source: `docs/architecture/AUTO-HEALING.md`.

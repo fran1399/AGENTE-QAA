@@ -1,0 +1,60 @@
+{
+  "report_id": "ER-20261228T020758813Z",
+  "run_id": "R-20261228T020758813Z",
+  "suite_id": "SUITE-demo-qaa-web",
+  "app": "demo-qaa",
+  "platform": "web",
+  "started_at": "2026-12-28T02:07:58.814Z",
+  "ended_at": "2026-12-28T02:08:01.790Z",
+  "duration_ms": 2976,
+  "overall_status": "PASS",
+  "summary": {
+    "selected": 2,
+    "executed": 2,
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "blocked": 0,
+    "skipped": 0,
+    "omitted": 0
+  },
+  "cases": [
+    {
+      "test_case_id": "TC-DEMO-WEB-1",
+      "title": "Home renders the product catalog",
+      "status": "PASS",
+      "duration_ms": 469,
+      "spec": "automation/specs/demo-web/site.spec.ts",
+      "evidence": [
+        "automation/.runs/m58-e2e-suite-web/evidence/TC-DEMO-WEB-1_assertions.json"
+      ]
+    },
+    {
+      "test_case_id": "TC-DEMO-WEB-2",
+      "title": "Add to cart updates the counter",
+      "status": "PASS",
+      "duration_ms": 454,
+      "spec": "automation/specs/demo-web/site.spec.ts",
+      "evidence": [
+        "automation/.runs/m58-e2e-suite-web/evidence/TC-DEMO-WEB-2_assertions.json"
+      ]
+    }
+  ],
+  "preflight": {
+    "result": "READY"
+  },
+  "infrastructure_errors": [],
+  "evidence_index": [
+    {
+      "path": "automation/.runs/m58-e2e-suite-web/evidence/TC-DEMO-WEB-1_assertions.json",
+      "type": "screenshot",
+      "test_case_id": "TC-DEMO-WEB-1"
+    },
+    {
+      "path": "automation/.runs/m58-e2e-suite-web/evidence/TC-DEMO-WEB-2_assertions.json",
+      "type": "screenshot",
+      "test_case_id": "TC-DEMO-WEB-2"
+    }
+  ],
+  "generated_at": "2026-12-28T02:08:01.791Z"
+}

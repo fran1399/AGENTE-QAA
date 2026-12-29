@@ -1,0 +1,62 @@
+{
+  "mission_id": "MIS-1798522443069-c48b78",
+  "project_id": "PROJ-DEMO-QAA",
+  "objective": "Prueba de humo real M-59: verificar runtime de agentes y evidencia",
+  "status": "COMPLETED",
+  "priority": "LOW",
+  "progress": {
+    "completed": 1,
+    "total": 1,
+    "percent": 100
+  },
+  "assigned_agents": [
+    "qa-lead"
+  ],
+  "tasks": [
+    {
+      "task_id": "t-1",
+      "objective": "Confirmar disponibilidad del runtime real de agentes en M-59",
+      "work_type": "COORDINATION",
+      "status": "COMPLETED",
+      "assigned_agent": "qa-lead",
+      "depends_on": [],
+      "attempts": 1,
+      "max_attempts": 2
+    }
+  ],
+  "approvals_pending": 0,
+  "trace_node_ids": [
+    "M26-REQ-MIS-1798522443069-c48b78",
+    "M26-STORY-MIS-1798522443069-c48b78",
+    "M26-AC-MIS-1798522443069-c48b78-t-1",
+    "M26-TC-MIS-1798522443069-c48b78-t-1",
+    "M26-EXEC-MIS-1798522443069-c48b78-t-1-1",
+    "M26-EV-MIS-1798522443069-c48b78-t-1-1-0",
+    "M26-RES-MIS-1798522443069-c48b78-t-1-1"
+  ],
+  "context": {
+    "historical_context": {
+      "provenance": "HISTORICAL_UNVALIDATED",
+      "source": "M-12 memory + M-19 knowledge",
+      "observations": 17,
+      "reliability": {
+        "qa-lead": 1,
+        "test-data": 1,
+        "test-designer": 1,
+        "risk-analyst": 1
+      },
+      "knowledge_entries": 0,
+      "missing_information": [
+        "STRUCTURE",
+        "SCREEN",
+        "API_ENDPOINT",
+        "TEST_CASE"
+      ],
+      "used_for": [
+        "agent_selection"
+      ]
+    }
+  },
+  "created_at": "2026-12-29T05:34:03.069Z",
+  "updated_at": "2026-12-29T05:34:30.252Z"
+}
