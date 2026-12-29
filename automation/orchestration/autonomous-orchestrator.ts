@@ -209,22 +209,26 @@ export class AutonomousMissionOrchestrator {
     };
   }
 
-  /** Recupera misión persistida; busca dentro de cada proyecto (aislamiento M-10). */
+  /** Recupera misión persistida; busca dentro de cada proyecto (aislamiento M-10).
+   * Devuelve la versión con updated_at más reciente, evitando devolver una copia
+   * antigua cuando createMission y runMission persisten en el mismo milisegundo. */
   recoverMission(missionId: string): Mission | null {
+    let best: Mission | null = null;
     for (const project of this.memory.listProjects()) {
       const records = this.memory.recall(project, {
         type: 'CONTEXT',
         tags: [`mission:${missionId}`],
-        limit: 1,
       });
-      const record = records[0];
-      if (!record) continue;
-      const snapshot = record.content.mission as Mission | undefined;
-      if (!snapshot || snapshot.mission_id !== missionId) continue;
-      if (snapshot.project_id !== record.project_id) continue;
-      return snapshot;
+      for (const record of records) {
+        const snapshot = record.content.mission as Mission | undefined;
+        if (!snapshot || snapshot.mission_id !== missionId) continue;
+        if (snapshot.project_id !== record.project_id) continue;
+        if (!best || snapshot.updated_at > best.updated_at) {
+          best = snapshot;
+        }
+      }
     }
-    return null;
+    return best;
   }
 
   /** Ejecuta una misión completa, respetando presupuestos y aprobaciones. */

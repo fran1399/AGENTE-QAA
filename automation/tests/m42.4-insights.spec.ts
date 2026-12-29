@@ -1,7 +1,7 @@
 /** M-42.4 - Insights de calidad, evidencias, operaciones autonomas y supervision de agentes. */
 import { test, expect } from '@playwright/test';
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdirSync, statSync } from 'node:fs';
+import { chmodSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { api, REPO_ROOT } from './m31-helpers.js';
@@ -248,36 +248,75 @@ test('3. UI Chromium: objetivo autonomo para qa-lead con especialistas, seguimie
 test('4. UI Chromium: supervision de agente con tareas runtime, salida y cancelacion si aplica', async ({ page }) => {
   test.setTimeout(300_000);
   mkdirSync(SCREENS, { recursive: true });
-  const started = await api(harness.api, 'POST', `${V1}/projects/PROJ-API/agent-tasks`, {
-    token: harness.api.tokens.admin,
-    body: {
-      agent_id: 'qa-lead',
-      prompt: 'Responde solo el JSON de tu contrato con blocked=false y un resumen de una frase. NO uses herramientas ni subagentes.',
-    },
-  });
-  expect([200, 201, 202], started.text).toContain(started.status);
-  const taskId = String(started.json.data.task_id);
 
-  await login(page, harness, harness.api.tokens.admin);
-  await goTo(page, 'agents');
-  const agentCard = page.locator('[data-agent-id="qa-lead"]');
-  await expect(agentCard).toBeVisible();
-  await agentCard.getByRole('button', { name: 'Ver detalle' }).click();
-  await page.getByRole('tab', { name: 'Actividad' }).click();
-  await expect(page.getByRole('table', { name: 'Tareas en runtime OpenCode' })).toBeVisible({ timeout: 30_000 });
-  const runtimeRow = page.getByRole('table', { name: 'Tareas en runtime OpenCode' }).locator('tbody tr').filter({ hasText: taskId });
-  await expect(runtimeRow).toBeVisible({ timeout: 30_000 });
-
-  await runtimeRow.getByRole('button', { name: 'Ver salida' }).click();
-  await expect(page.getByText(`Salida · ${taskId}`)).toBeVisible();
-  await page.screenshot({ path: join(SCREENS, '09-agent-supervision.png'), fullPage: true });
-
-  const cancel = runtimeRow.getByRole('button', { name: 'Cancelar' });
-  if (await cancel.isVisible().catch(() => false)) {
-    page.once('dialog', (dialog) => void dialog.accept());
-    await cancel.click();
-    await expect(page.locator('.toast').filter({ hasText: 'Cancelacion solicitada' }).first()).toBeVisible({ timeout: 30_000 });
+  // Ejecutable opencode de prueba para evitar dependencia externa en entornos CI.
+  // Devuelve un contrato de agente válido y termina con código 0.
+  const isWin = process.platform === 'win32';
+  const binDir = join(REPO_ROOT, 'automation', '.artifacts', 'm424');
+  mkdirSync(binDir, { recursive: true });
+  const fakeJs = join(binDir, 'fake-opencode.js');
+  writeFileSync(fakeJs, '#!/usr/bin/env node\nconsole.log(JSON.stringify({summary:"ok",findings:[],evidence:[],confidence:"HIGH",blocked:false}));\n');
+  let fakeBin: string;
+  if (isWin) {
+    const fakeCmd = join(binDir, 'fake-opencode.cmd');
+    writeFileSync(fakeCmd, '@echo off\nnode "%~dp0fake-opencode.js" %*\n');
+    fakeBin = fakeCmd;
   } else {
-    await expect(runtimeRow).toContainText(/COMPLETED|FAILED|CANCELLED/);
+    chmodSync(fakeJs, 0o755);
+    fakeBin = fakeJs;
+  }
+  const originalOpenCodeBin = process.env.OPENCODE_BIN;
+  process.env.OPENCODE_BIN = fakeBin;
+
+  try {
+    const started = await api(harness.api, 'POST', `${V1}/projects/PROJ-API/agent-tasks`, {
+      token: harness.api.tokens.admin,
+      body: {
+        agent_id: 'qa-lead',
+        prompt: 'Responde solo el JSON de tu contrato con blocked=false y un resumen de una frase. NO uses herramientas ni subagentes.',
+      },
+    });
+    expect([200, 201, 202], started.text).toContain(started.status);
+    const taskId = String(started.json.data.task_id);
+
+    await login(page, harness, harness.api.tokens.admin);
+    await goTo(page, 'agents');
+    const agentCard = page.locator('[data-agent-id="qa-lead"]');
+    await expect(agentCard).toBeVisible();
+    await agentCard.getByRole('button', { name: 'Ver detalle' }).click();
+    await page.getByRole('tab', { name: 'Actividad' }).click();
+    await expect(page.getByRole('table', { name: 'Tareas en runtime OpenCode' })).toBeVisible({ timeout: 30_000 });
+    const runtimeRow = page.getByRole('table', { name: 'Tareas en runtime OpenCode' }).locator('tbody tr').filter({ hasText: taskId });
+    await expect(runtimeRow).toBeVisible({ timeout: 30_000 });
+
+    await runtimeRow.getByRole('button', { name: 'Ver salida' }).click();
+    await expect(page.getByText(`Salida · ${taskId}`)).toBeVisible();
+    await page.screenshot({ path: join(SCREENS, '09-agent-supervision.png'), fullPage: true });
+
+    const cancel = runtimeRow.getByRole('button', { name: 'Cancelar' });
+    if (await cancel.isVisible().catch(() => false)) {
+      page.once('dialog', (dialog) => void dialog.accept());
+      await cancel.click();
+      await expect(page.locator('.toast').filter({ hasText: 'Cancelacion solicitada' }).first()).toBeVisible({ timeout: 30_000 });
+    } else {
+      // Validar estado canónico mediante la API (respeta presentación localizada de la UI).
+      const taskRes = await api(harness.api, 'GET', `${V1}/projects/PROJ-API/agent-tasks/${taskId}`, {
+        token: harness.api.tokens.admin,
+      });
+      expect(['COMPLETED', 'FAILED', 'CANCELLED']).toContain(taskRes.json.data.state);
+    }
+  } finally {
+    // Restaurar OPENCODE_BIN a su valor original (o eliminarlo si no existía).
+    if (originalOpenCodeBin === undefined) {
+      delete process.env.OPENCODE_BIN;
+    } else {
+      process.env.OPENCODE_BIN = originalOpenCodeBin;
+    }
+    // Limpiar archivos y directorio temporal creados por este test.
+    try {
+      rmSync(binDir, { recursive: true, force: true });
+    } catch {
+      /* limpieza best-effort; no falla el test por errores de limpieza */
+    }
   }
 });
