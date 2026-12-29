@@ -1,128 +1,122 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" width="1600" height="520" role="img" aria-labelledby="qantera-banner-title qantera-banner-desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 560" width="1600" height="560" role="img" aria-labelledby="qantera-banner-title qantera-banner-desc">
   <title id="qantera-banner-title">QANTERA — AI Quality Engineering Platform</title>
-  <desc id="qantera-banner-desc">Banner de producto QANTERA: planificá, ejecutá y validá calidad con inteligencia artificial y automatización real.</desc>
+  <desc id="qantera-banner-desc">Banner de producto QANTERA: calidad de software con agentes especializados, automatización y evidencia verificable.</desc>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#050A14"/>
-      <stop offset="0.52" stop-color="#081221"/>
-      <stop offset="1" stop-color="#06101C"/>
+    <linearGradient id="q-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#040911"/>
+      <stop offset="0.5" stop-color="#081220"/>
+      <stop offset="1" stop-color="#050b16"/>
     </linearGradient>
-    <radialGradient id="glow-teal" cx="82%" cy="42%" r="58%">
-      <stop offset="0" stop-color="#2DD4BF" stop-opacity="0.22"/>
-      <stop offset="0.45" stop-color="#0EA5E9" stop-opacity="0.08"/>
+    <radialGradient id="q-glow-teal" cx="85%" cy="30%" r="55%">
+      <stop offset="0" stop-color="#2DD4BF" stop-opacity="0.18"/>
+      <stop offset="0.5" stop-color="#0EA5E9" stop-opacity="0.05"/>
       <stop offset="1" stop-color="#0EA5E9" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="glow-blue" cx="12%" cy="112%" r="52%">
-      <stop offset="0" stop-color="#3B82F6" stop-opacity="0.16"/>
+    <radialGradient id="q-glow-blue" cx="15%" cy="120%" r="50%">
+      <stop offset="0" stop-color="#3B82F6" stop-opacity="0.14"/>
       <stop offset="1" stop-color="#3B82F6" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#5EEAD4" stop-opacity="0"/>
-      <stop offset="0.5" stop-color="#5EEAD4" stop-opacity="0.07"/>
-      <stop offset="1" stop-color="#60A5FA" stop-opacity="0"/>
-    </linearGradient>
-    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
-      <path d="M48 0H0V48" fill="none" stroke="#1A2C45" stroke-width="1" opacity="0.42"/>
+    <pattern id="q-grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#162639" stroke-width="1" opacity="0.45"/>
     </pattern>
-    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="q-brand" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#7DF3E0"/>
       <stop offset="1" stop-color="#38BDF8"/>
     </linearGradient>
-    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="q-ring" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#5EEAD4" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#38BDF8" stop-opacity="0.55"/>
+      <stop offset="0.6" stop-color="#38BDF8" stop-opacity="0.55"/>
       <stop offset="1" stop-color="#1D4ED8" stop-opacity="0.2"/>
     </linearGradient>
-    <radialGradient id="core" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#5EEAD4" stop-opacity="0.16"/>
+    <radialGradient id="q-core" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#5EEAD4" stop-opacity="0.14"/>
       <stop offset="1" stop-color="#5EEAD4" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#13263C" stop-opacity="0.9"/>
-      <stop offset="1" stop-color="#0B1727" stop-opacity="0.72"/>
+    <linearGradient id="q-glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#11263C" stop-opacity="0.88"/>
+      <stop offset="1" stop-color="#091424" stop-opacity="0.7"/>
     </linearGradient>
-    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="11" result="blur"/>
+    <filter id="q-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
       <feMerge>
         <feMergeNode in="blur"/>
         <feMergeNode in="SourceGraphic"/>
       </feMerge>
     </filter>
-    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="7"/>
+    <filter id="q-soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="8"/>
     </filter>
   </defs>
 
-  <rect width="1600" height="520" fill="url(#bg)"/>
-  <rect width="1600" height="520" fill="url(#grid)"/>
-  <circle cx="1300" cy="230" r="470" fill="url(#glow-teal)"/>
-  <circle cx="160" cy="570" r="430" fill="url(#glow-blue)"/>
-  <polygon points="860,0 1600,0 1600,520 1090,520" fill="url(#beam)"/>
+  <rect width="1600" height="560" fill="url(#q-bg)"/>
+  <rect width="1600" height="560" fill="url(#q-grid)"/>
+  <circle cx="1320" cy="250" r="500" fill="url(#q-glow-teal)"/>
+  <circle cx="170" cy="620" r="450" fill="url(#q-glow-blue)"/>
 
   <!-- Identidad -->
-  <g transform="translate(96 156)">
-    <rect width="92" height="92" rx="26" fill="#0B1D2D" stroke="url(#brand)" stroke-width="2.5"/>
-    <circle cx="46" cy="44" r="22" fill="none" stroke="url(#brand)" stroke-width="7"/>
-    <path d="M57 55 L72 70" fill="none" stroke="url(#brand)" stroke-width="7" stroke-linecap="round"/>
+  <g transform="translate(96 172)">
+    <rect width="100" height="100" rx="30" fill="#0a1d2f" stroke="url(#q-brand)" stroke-width="2.5"/>
+    <circle cx="50" cy="50" r="26" fill="none" stroke="url(#q-brand)" stroke-width="8"/>
+    <path d="M63 60 L78 76" fill="none" stroke="url(#q-brand)" stroke-width="8" stroke-linecap="round"/>
   </g>
 
-  <text x="214" y="230" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="112" font-weight="800" letter-spacing="10" fill="#F8FAFC">QANTERA</text>
-  <text x="218" y="288" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="32" font-weight="600" letter-spacing="1.2" fill="#6EE7D8">AI Quality Engineering Platform</text>
-  <text x="218" y="342" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="21" fill="#A9BAD0">Planificá, ejecutá y validá calidad con IA y automatización real.</text>
+  <text x="222" y="250" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="120" font-weight="800" letter-spacing="10" fill="#F8FAFC">QANTERA</text>
+  <text x="226" y="312" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="600" letter-spacing="1.4" fill="#6EE7D8">AI Quality Engineering Platform</text>
+  <text x="226" y="368" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="22" fill="#A9BAD0">Agentes especializados, automatización y evidencia verificable para la calidad de software.</text>
 
-  <g transform="translate(218 402)">
-    <rect x="0" y="-20" width="216" height="38" rx="19" fill="#0C1D30" stroke="#21415C" stroke-width="1.5"/>
-    <circle cx="21" cy="-1" r="4.5" fill="#5EEAD4"/>
-    <text x="36" y="4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="1.6" fill="#C7D7E8">VERSIÓN 1.0.0</text>
+  <g transform="translate(226 442)">
+    <rect x="0" y="-22" width="216" height="40" rx="20" fill="#0b1d2f" stroke="#21415C" stroke-width="1.5"/>
+    <circle cx="22" cy="-2" r="5" fill="#5EEAD4"/>
+    <text x="38" y="6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="1.8" fill="#C7D7E8">VERSIÓN 1.0.0</text>
   </g>
 
-  <!-- Composición de precisión y calidad -->
+  <!-- Composición central de precisión y calidad -->
   <g>
-    <circle cx="1284" cy="258" r="172" fill="none" stroke="#24425E" stroke-width="1.5" stroke-dasharray="3 11" opacity="0.9"/>
-    <circle cx="1284" cy="258" r="126" fill="none" stroke="url(#ring)" stroke-width="2"/>
-    <circle cx="1284" cy="258" r="86" fill="url(#core)" stroke="#5EEAD4" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="1296" cy="280" r="184" fill="none" stroke="#24425E" stroke-width="1.5" stroke-dasharray="3 11" opacity="0.9"/>
+    <circle cx="1296" cy="280" r="134" fill="none" stroke="url(#q-ring)" stroke-width="2"/>
+    <circle cx="1296" cy="280" r="90" fill="url(#q-core)" stroke="#5EEAD4" stroke-opacity="0.45" stroke-width="1.5"/>
 
     <g stroke="#294966" stroke-width="1" opacity="0.65">
-      <line x1="1284" y1="258" x2="1284" y2="132"/>
-      <line x1="1284" y1="258" x2="1382.5" y2="179.5"/>
-      <line x1="1284" y1="258" x2="1406.8" y2="286"/>
-      <line x1="1284" y1="258" x2="1338.7" y2="371.5"/>
-      <line x1="1284" y1="258" x2="1229.3" y2="371.5"/>
-      <line x1="1284" y1="258" x2="1161.2" y2="286"/>
-      <line x1="1284" y1="258" x2="1185.5" y2="179.5"/>
+      <line x1="1296" y1="280" x2="1296" y2="140"/>
+      <line x1="1296" y1="280" x2="1396" y2="164"/>
+      <line x1="1296" y1="280" x2="1420" y2="232"/>
+      <line x1="1296" y1="280" x2="1354" y2="396"/>
+      <line x1="1296" y1="280" x2="1238" y2="396"/>
+      <line x1="1296" y1="280" x2="1172" y2="232"/>
+      <line x1="1296" y1="280" x2="1196" y2="164"/>
     </g>
 
     <g fill="#07121F" stroke="#62E6D6" stroke-width="2">
-      <circle cx="1284" cy="132" r="6"/>
-      <circle cx="1382.5" cy="179.5" r="5"/>
-      <circle cx="1406.8" cy="286" r="6" fill="#5EEAD4"/>
-      <circle cx="1338.7" cy="371.5" r="5"/>
-      <circle cx="1229.3" cy="371.5" r="5"/>
-      <circle cx="1161.2" cy="286" r="6"/>
-      <circle cx="1185.5" cy="179.5" r="5"/>
+      <circle cx="1296" cy="140" r="6"/>
+      <circle cx="1396" cy="164" r="5"/>
+      <circle cx="1420" cy="232" r="6" fill="#5EEAD4"/>
+      <circle cx="1354" cy="396" r="5"/>
+      <circle cx="1238" cy="396" r="5"/>
+      <circle cx="1172" cy="232" r="6"/>
+      <circle cx="1196" cy="164" r="5"/>
     </g>
 
-    <path d="M1251 261 L1273 283 L1318 235" fill="none" stroke="#5EEAD4" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" opacity="0.45" filter="url(#soft)"/>
-    <path d="M1251 261 L1273 283 L1318 235" fill="none" stroke="url(#brand)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+    <path d="M1263 283 L1285 305 L1330 255" fill="none" stroke="#5EEAD4" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" opacity="0.45" filter="url(#q-soft)"/>
+    <path d="M1263 283 L1285 305 L1330 255" fill="none" stroke="url(#q-brand)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" filter="url(#q-glow)"/>
   </g>
 
   <!-- Tarjetas abstractas de evidencia y métricas -->
   <g>
-    <rect x="986" y="98" width="202" height="92" rx="18" fill="url(#glass)" stroke="#24425E" stroke-width="1.5"/>
-    <circle cx="1014" cy="128" r="5" fill="#5EEAD4"/>
-    <rect x="1030" y="122" width="124" height="7" rx="3.5" fill="#385A78"/>
-    <rect x="1030" y="139" width="82" height="5" rx="2.5" fill="#223D58"/>
-    <rect x="1008" y="158" width="58" height="16" rx="8" fill="#0F3A43" stroke="#2C807D" stroke-width="1"/>
-    <rect x="1076" y="158" width="86" height="16" rx="8" fill="#102033" stroke="#294966" stroke-width="1"/>
+    <rect x="1000" y="108" width="210" height="96" rx="18" fill="url(#q-glass)" stroke="#24425E" stroke-width="1.5"/>
+    <circle cx="1028" cy="138" r="5" fill="#5EEAD4"/>
+    <rect x="1044" y="132" width="128" height="7" rx="3.5" fill="#385A78"/>
+    <rect x="1044" y="149" width="86" height="5" rx="2.5" fill="#223D58"/>
+    <rect x="1022" y="168" width="60" height="16" rx="8" fill="#0F3A43" stroke="#2C807D" stroke-width="1"/>
+    <rect x="1090" y="168" width="90" height="16" rx="8" fill="#102033" stroke="#294966" stroke-width="1"/>
   </g>
 
   <g>
-    <rect x="1406" y="360" width="146" height="86" rx="16" fill="url(#glass)" stroke="#24425E" stroke-width="1.5"/>
-    <rect x="1428" y="408" width="10" height="20" rx="3" fill="#2B5673"/>
-    <rect x="1446" y="396" width="10" height="32" rx="3" fill="#3B82A3"/>
-    <rect x="1464" y="402" width="10" height="26" rx="3" fill="#2F7B8F"/>
-    <rect x="1482" y="386" width="10" height="42" rx="3" fill="#5EEAD4"/>
-    <rect x="1508" y="382" width="26" height="6" rx="3" fill="#2D4D68"/>
-    <rect x="1508" y="396" width="18" height="5" rx="2.5" fill="#223D58"/>
+    <rect x="1420" y="390" width="146" height="88" rx="16" fill="url(#q-glass)" stroke="#24425E" stroke-width="1.5"/>
+    <rect x="1442" y="438" width="10" height="20" rx="3" fill="#2B5673"/>
+    <rect x="1460" y="426" width="10" height="32" rx="3" fill="#3B82A3"/>
+    <rect x="1478" y="432" width="10" height="26" rx="3" fill="#2F7B8F"/>
+    <rect x="1496" y="416" width="10" height="42" rx="3" fill="#5EEAD4"/>
+    <rect x="1522" y="412" width="26" height="6" rx="3" fill="#2D4D68"/>
+    <rect x="1522" y="426" width="18" height="5" rx="2.5" fill="#223D58"/>
   </g>
 </svg>
